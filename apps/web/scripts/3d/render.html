@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<style>
+			html,
+			body {
+				margin: 0;
+				background: transparent;
+			}
+			canvas {
+				display: block;
+			}
+		</style>
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "/three/build/three.module.js",
+					"three/addons/": "/three/examples/jsm/"
+				}
+			}
+		</script>
+	</head>
+	<body>
+		<script type="module">
+			import * as THREE from 'three';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+			import { scenes } from './scenes.js';
+
+			const q = new URLSearchParams(location.search);
+			const name = q.get('scene') ?? 'orbit';
+			const size = +(q.get('size') ?? 1200);
+			// ?bg=dark|light untuk pratinjau; default transparan
+			const bg = q.get('bg');
+
+			const renderer = new THREE.WebGLRenderer({
+				antialias: true,
+				alpha: true,
+				preserveDrawingBuffer: true
+			});
+			renderer.setPixelRatio(1);
+			renderer.setSize(size, size);
+			renderer.outputColorSpace = THREE.SRGBColorSpace;
+			renderer.toneMapping = THREE.NeutralToneMapping;
+			renderer.toneMappingExposure = 0.95;
+			renderer.shadowMap.enabled = true;
+			renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+			renderer.setClearColor(
+				bg === 'dark' ? 0x232b31 : bg === 'light' ? 0xe5eae2 : 0x000000,
+				bg ? 1 : 0
+			);
+			document.body.appendChild(renderer.domElement);
+
+			const scene = new THREE.Scene();
+			const pmrem = new THREE.PMREMGenerator(renderer);
+			scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+			scene.environmentIntensity = 0.55;
+
+			const key = new THREE.DirectionalLight(0xfff8ee, 2.2);
+			key.position.set(3.5, 6, 4.5);
+			key.castShadow = true;
+			key.shadow.mapSize.set(2048, 2048);
+			key.shadow.radius = 8;
+			key.shadow.camera.left = key.shadow.camera.bottom = -4;
+			key.shadow.camera.right = key.shadow.camera.top = 4;
+			key.shadow.bias = -0.0004;
+			scene.add(key);
+			const rim = new THREE.DirectionalLight(0xdfe5db, 1.2);
+			rim.position.set(-5, 2, -4);
+			scene.add(rim);
+			scene.add(new THREE.HemisphereLight(0xf2f5f0, 0x232b31, 0.5));
+
+			const { group, distance = 7, elevation = 0.18 } = scenes[name]();
+			scene.add(group);
+
+			// bayangan lembut di "lantai" tak terlihat
+			const box = new THREE.Box3().setFromObject(group);
+			const floor = new THREE.Mesh(
+				new THREE.PlaneGeometry(12, 12),
+				new THREE.ShadowMaterial({ opacity: 0.18 })
+			);
+			floor.rotation.x = -Math.PI / 2;
+			floor.position.y = box.min.y - 0.02;
+			floor.receiveShadow = true;
+			scene.add(floor);
+
+			const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+			const center = box.getCenter(new THREE.Vector3());
+			camera.position.set(center.x, center.y + distance * elevation, center.z + distance);
+			camera.lookAt(center);
+
+			renderer.render(scene, camera);
+			window.__done = true;
+		</script>
+	</body>
+</html>

@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules
+.turbo
+target
+
+# Local configuration and service data
+.env
+.env.*
+!.env.example
+pb_data/
+
+# Generated analysis
+/graphify-out/
+
+# Local logs and OS files
+*.log
+.DS_Store
+Thumbs.db

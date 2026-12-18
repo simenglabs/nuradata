@@ -1,0 +1,16 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".svelte-kit/**", "build/**", "!.svelte-kit/cache/**"]
+    },
+    "check": { "dependsOn": ["^build"] },
+    "lint": {},
+    "test": {},
+    "format": { "cache": false },
+    "dev": { "cache": false, "persistent": true }
+  }
+}
