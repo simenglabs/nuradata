@@ -9,7 +9,7 @@ const CHAT_TIMEOUT_MS = 80_000;
 
 /** Pertanyaan chatbot: browser → (POST, same-origin) → API (GET). */
 export const POST: RequestHandler = async ({ locals, url, request }) => {
-	requireMenu(locals, url, 'dashboard.chat');
+	requireMenu(locals, url, 'dashboard.chat', { upgrade: false });
 	const body = (await request.json().catch(() => null)) as {
 		q?: unknown;
 		context?: unknown;

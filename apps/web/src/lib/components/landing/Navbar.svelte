@@ -18,6 +18,7 @@
 		{ href: `${home}#platform`, label: 'Platform' },
 		{ href: `${home}#mengapa`, label: 'Telusuri sumber' },
 		{ href: `${home}#cara-kerja`, label: 'Cara kerja' },
+		{ href: `${home}#harga`, label: 'Harga' },
 		{ href: resolve('/design-system'), label: 'Design system' }
 	];
 	const account = $derived(

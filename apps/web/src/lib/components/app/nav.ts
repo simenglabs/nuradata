@@ -10,6 +10,7 @@ import ChartCandlestick from '@lucide/svelte/icons/chart-candlestick';
 import MapPin from '@lucide/svelte/icons/map-pin';
 import Building2 from '@lucide/svelte/icons/building-2';
 import Bot from '@lucide/svelte/icons/bot';
+import CreditCard from '@lucide/svelte/icons/credit-card';
 
 /** Ikon per kunci menu RBAC. Menu baru tanpa ikon memakai lingkaran netral. */
 const ICONS: Record<string, Component> = {
@@ -22,7 +23,8 @@ const ICONS: Record<string, Component> = {
 	'dashboard.emiten': Building2,
 	'dashboard.chat': Bot,
 	'admin.users': Users,
-	'admin.roles': ShieldCheck
+	'admin.roles': ShieldCheck,
+	'admin.subscriptions': CreditCard
 };
 export const menuIcon = (key: string): Component => ICONS[key] ?? Circle;
 

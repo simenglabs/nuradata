@@ -2,6 +2,8 @@
 //
 //   node scripts/pocketbase/setup-rbac.mjs                       # skema + seed role/menu
 //   node scripts/pocketbase/setup-rbac.mjs --superadmin=email    # + buat/angkat superadmin
+//   node scripts/pocketbase/setup-rbac.mjs --trial-existing=ultimate:30
+//       # akun lama (role Free/kosong) diberi tier itu selama N hari, agar tidak langsung terkunci
 //
 // Butuh POCKETBASE_URL, POCKETBASE_EMAIL, POCKETBASE_PASSWORD (akun superuser) di .env root.
 // Kredensial superuser HANYA dipakai script ini, tidak pernah oleh aplikasi web.
@@ -123,6 +125,13 @@ const MENUS = [
 	},
 	{ key: 'admin.users', label: 'Pengguna', group: 'Admin', path: '/app/admin/users', order: 900 },
 	{
+		key: 'admin.subscriptions',
+		label: 'Langganan',
+		group: 'Admin',
+		path: '/app/admin/subscriptions',
+		order: 905
+	},
+	{
 		key: 'admin.roles',
 		label: 'Role & akses',
 		group: 'Admin',
@@ -130,6 +139,30 @@ const MENUS = [
 		order: 910
 	}
 ];
+// Tier langganan = role. `user` adalah tier Free (role bawaan akun baru & langganan habis).
+const TIER_MENUS = {
+	user: ['dashboard'],
+	standard: ['dashboard', 'dashboard.news', 'dashboard.social'],
+	elite: [
+		'dashboard',
+		'dashboard.news',
+		'dashboard.social',
+		'dashboard.finance',
+		'dashboard.emiten'
+	],
+	ultimate: [
+		'dashboard',
+		'dashboard.news',
+		'dashboard.social',
+		'dashboard.finance',
+		'dashboard.emiten',
+		'dashboard.entities',
+		'dashboard.geospatial',
+		'dashboard.chat'
+	]
+};
+const TIER_NAMES = { user: 'Free', standard: 'Standard', elite: 'Elite', ultimate: 'Ultimate' };
+
 const ROLES = [
 	{
 		slug: 'superadmin',
@@ -155,46 +188,52 @@ const ROLES = [
 			'admin.users'
 		]
 	},
-	{
-		slug: 'user',
-		name: 'Pengguna',
-		description: 'Role bawaan untuk akun baru.',
+	// Tier langganan. Menu awal sama dengan TIERS di src/lib/tiers.ts.
+	...Object.entries(TIER_MENUS).map(([slug, menus]) => ({
+		slug,
+		name: TIER_NAMES[slug],
+		description: `Paket ${TIER_NAMES[slug]}.`,
 		system: true,
-		menus: [
-			'dashboard',
-			'dashboard.news',
-			'dashboard.social',
-			'dashboard.entities',
-			'dashboard.geospatial',
-			'dashboard.finance',
-			'dashboard.emiten',
-			'dashboard.chat'
-		]
-	}
+		menus
+	}))
 ];
 
 const IS_AUTH = "@request.auth.id != ''";
+const unset = (...fields) => fields.map((f) => `@request.body.${f}:isset = false`).join(' && ');
+// Field yang hanya boleh diubah superadmin (tier, langganan) atau pengelola user (blokir).
+const SELF_LOCKED = unset('role', 'plan_until', 'blocked', 'blocked_reason');
+const STAFF_LOCKED = unset('role', 'plan_until');
 const IS_SUPERADMIN = "@request.auth.role.slug = 'superadmin'";
 // Izin dinamis: mengikuti menu yang diberikan ke role si pemanggil.
 const CAN_USERS = "@request.auth.role.menus.key ?= 'admin.users'";
 const CAN_ROLES = "@request.auth.role.menus.key ?= 'admin.roles'";
 // Pengelola user (bukan superadmin) tidak boleh menyentuh/membuat superadmin.
 const TARGET_NOT_SA = "role.slug != 'superadmin'";
-const BODY_ROLE_NOT_SA =
-	"(@request.body.role:isset = false || @request.body.role.slug != 'superadmin')";
 const BODY_NO_SYSTEM = '(@request.body.system:isset = false || @request.body.system = false)';
 
 export const RULES = {
 	users: {
 		listRule: `id = @request.auth.id || ${IS_SUPERADMIN} || ${CAN_USERS}`,
 		viewRule: `id = @request.auth.id || ${IS_SUPERADMIN} || ${CAN_USERS}`,
-		// Pendaftaran publik tetap dibuka, tapi tidak boleh menentukan role sendiri.
-		createRule: `@request.body.role:isset = false || ${IS_SUPERADMIN} || (${CAN_USERS} && ${BODY_ROLE_NOT_SA})`,
-		// Profil sendiri tanpa role; superadmin bebas; pengelola user hanya untuk user lain non-superadmin.
-		updateRule: `(id = @request.auth.id && @request.body.role:isset = false) || ${IS_SUPERADMIN} || (${CAN_USERS} && id != @request.auth.id && ${TARGET_NOT_SA} && ${BODY_ROLE_NOT_SA})`,
+		// Pendaftaran publik tetap dibuka, tapi tidak boleh menentukan role/tier/langganan/blokir.
+		// Pengelola user (non-superadmin) hanya membuat akun Free.
+		createRule: `(${SELF_LOCKED}) || ${IS_SUPERADMIN} || (${CAN_USERS} && ${STAFF_LOCKED})`,
+		// Profil & sesi sendiri tanpa role/tier/blokir; superadmin bebas; pengelola user boleh
+		// memblokir / memutus sesi user lain non-superadmin, tapi tidak mengubah role/tier.
+		updateRule: `(id = @request.auth.id && ${SELF_LOCKED}) || ${IS_SUPERADMIN} || (${CAN_USERS} && id != @request.auth.id && ${TARGET_NOT_SA} && ${STAFF_LOCKED})`,
 		deleteRule: `id = @request.auth.id || ${IS_SUPERADMIN} || (${CAN_USERS} && id != @request.auth.id && ${TARGET_NOT_SA})`,
 		// Ubah email/password/verified milik user lain: hanya superadmin.
-		manageRule: IS_SUPERADMIN
+		manageRule: IS_SUPERADMIN,
+		// Akun yang diblokir tidak bisa login maupun refresh token (berlaku juga untuk API Rust).
+		authRule: 'blocked = false'
+	},
+	subscriptions: {
+		// Riwayat langganan: user melihat miliknya; hanya superadmin yang mencatat/menghapus.
+		listRule: `user = @request.auth.id || ${IS_SUPERADMIN}`,
+		viewRule: `user = @request.auth.id || ${IS_SUPERADMIN}`,
+		createRule: IS_SUPERADMIN,
+		updateRule: null,
+		deleteRule: IS_SUPERADMIN
 	},
 	roles: {
 		listRule: IS_AUTH,
@@ -273,26 +312,88 @@ async function main() {
 
 	// 3) users.role + rule anti eskalasi hak akses
 	const users = await getCollection('users');
-	const hasRole = users.fields.some((f) => f.name === 'role');
-	const fields = hasRole
-		? users.fields
-		: [
-				...users.fields,
+	const USER_FIELDS = [
+		{ name: 'role', type: 'relation', collectionId: roles.id, maxSelect: 1, cascadeDelete: false },
+		// Blokir akun
+		{ name: 'blocked', type: 'bool' },
+		{ name: 'blocked_reason', type: 'text', max: 300 },
+		// Akhir masa langganan tier; kosong = tanpa batas
+		{ name: 'plan_until', type: 'date' },
+		// Kunci 1 perangkat + 1 IP (hash id sesi, IP, user agent, waktu login)
+		{ name: 'session_id', type: 'text', max: 100 },
+		{ name: 'session_ip', type: 'text', max: 100 },
+		{ name: 'session_ua', type: 'text', max: 300 },
+		{ name: 'session_at', type: 'date' }
+	];
+	const missing = USER_FIELDS.filter((f) => !users.fields.some((u) => u.name === f.name));
+	await api('PATCH', '/api/collections/users', {
+		fields: [...users.fields, ...missing],
+		...RULES.users,
+		passwordAuth: { enabled: true, identityFields: ['email'] },
+		oauth2: { ...users.oauth2, enabled: false },
+		mfa: { enabled: true, duration: 600, rule: '' },
+		otp: {
+			...users.otp,
+			enabled: true,
+			duration: 600,
+			length: 6,
+			emailTemplate: {
+				subject: 'Kode verifikasi Nuradata 360',
+				body: '<p>Kode verifikasi Anda adalah <strong>{OTP}</strong>.</p><p>Kode ini berlaku selama 10 menit. Jangan bagikan kode ini kepada siapa pun.</p>'
+			}
+		}
+	});
+	console.log(
+		missing.length
+			? `✓ field users ditambahkan: ${missing.map((f) => f.name).join(', ')} + rule diperbarui`
+			: '✓ rule users diperbarui'
+	);
+
+	// 3b) riwayat langganan
+	const subs = await getCollection('subscriptions');
+	if (!subs) {
+		await api('POST', '/api/collections', {
+			name: 'subscriptions',
+			type: 'base',
+			fields: [
+				{
+					name: 'user',
+					type: 'relation',
+					collectionId: users.id,
+					maxSelect: 1,
+					required: true,
+					cascadeDelete: true
+				},
 				{
 					name: 'role',
 					type: 'relation',
 					collectionId: roles.id,
 					maxSelect: 1,
+					required: true,
 					cascadeDelete: false
-				}
-			];
-	await api('PATCH', '/api/collections/users', {
-		fields,
-		...RULES.users
-	});
-	console.log(
-		hasRole ? '✓ rule users diperbarui' : '✓ field users.role ditambahkan + rule diperbarui'
-	);
+				},
+				{ name: 'starts', type: 'date' },
+				{ name: 'ends', type: 'date', required: true },
+				{ name: 'amount', type: 'number', min: 0 },
+				{ name: 'note', type: 'text', max: 500 },
+				{
+					name: 'admin',
+					type: 'relation',
+					collectionId: users.id,
+					maxSelect: 1,
+					cascadeDelete: false
+				},
+				{ name: 'created', type: 'autodate', onCreate: true },
+				{ name: 'updated', type: 'autodate', onCreate: true, onUpdate: true }
+			],
+			indexes: ['CREATE INDEX idx_subscriptions_user ON subscriptions (user)'],
+			...RULES.subscriptions
+		});
+		console.log('✓ collection subscriptions dibuat');
+	} else {
+		await api('PATCH', '/api/collections/subscriptions', RULES.subscriptions);
+		console.log('· collection subscriptions sudah ada (rule diperbarui)');
+	}
 
 	// 4) rule menus & roles (setelah users.role ada, karena rule merujuknya)
 	for (const name of ['menus', 'roles']) {
@@ -343,6 +444,16 @@ async function main() {
 		);
 		if (found.items[0]) {
 			roleIds[r.slug] = found.items[0].id;
+			if (r.slug === 'user' && found.items[0].name !== r.name) {
+				// Sekali saja: role `user` lama (semua menu) menjadi tier Free.
+				await api('PATCH', `/api/collections/roles/records/${found.items[0].id}`, {
+					name: r.name,
+					description: r.description,
+					menus: r.menus.map((k) => menuIds[k])
+				});
+				console.log(`✓ role user dijadikan tier ${r.name} (menu: ${r.menus.join(', ')})`);
+				continue;
+			}
 			if (r.slug === 'superadmin') {
 				// superadmin selalu punya semua menu
 				await api('PATCH', `/api/collections/roles/records/${found.items[0].id}`, {
@@ -360,7 +471,34 @@ async function main() {
 		console.log(`✓ role ${r.slug} dibuat`);
 	}
 
-	// 7) superadmin
+	// 7) masa transisi untuk akun lama
+	if (typeof args['trial-existing'] === 'string') {
+		const [tier, days] = args['trial-existing'].split(':');
+		if (!roleIds[tier] || !(Number(days) > 0)) {
+			throw new Error('--trial-existing=<standard|elite|ultimate>:<hari>');
+		}
+		const until = new Date(Date.now() + Number(days) * 86_400_000).toISOString();
+		const filter = q(`role = '' || role = '${roleIds.user}'`);
+		let count = 0;
+		// Akun yang sudah diubah tidak lagi cocok filter, jadi selalu ambil halaman pertama.
+		for (;;) {
+			const free = await api(
+				'GET',
+				`/api/collections/users/records?perPage=200&fields=id&filter=${filter}`
+			);
+			if (!free.items.length) break;
+			for (const u of free.items) {
+				await api('PATCH', `/api/collections/users/records/${u.id}`, {
+					role: roleIds[tier],
+					plan_until: until
+				});
+			}
+			count += free.items.length;
+		}
+		console.log(`✓ ${count} akun Free diberi ${tier} sampai ${until}`);
+	}
+
+	// 8) superadmin
 	if (typeof args.superadmin === 'string') {
 		const email = args.superadmin.trim().toLowerCase();
 		const found = await api(

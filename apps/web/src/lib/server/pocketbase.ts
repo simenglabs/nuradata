@@ -1,5 +1,6 @@
 import PocketBase, { ClientResponseError } from 'pocketbase';
 import { POCKETBASE_URL } from '$app/env/private';
+import { pbTime, STAFF_ROLES } from '#lib/tiers.js';
 
 /** Nama cookie sesi. Hanya berisi token PocketBase, httpOnly. */
 export const AUTH_COOKIE = 'pb_auth';
@@ -26,12 +27,28 @@ export type SessionUser = {
 	roleName: string;
 	/** Menu yang boleh diakses, terurut. */
 	menus: MenuItem[];
+	/** Akhir masa langganan (format PocketBase), kosong = tanpa batas. */
+	planUntil: string;
+	/** Langganan sudah habis: akses turun ke role bawaan (Free). */
+	planExpired: boolean;
 };
 
 /** Relasi yang perlu di-expand agar role & menu ikut terbaca. */
 export const USER_EXPAND = 'role,role.menus';
-/** Role untuk akun yang belum diberi role. */
+/** Role untuk akun yang belum diberi role, dan untuk langganan yang habis (tier Free). */
 export const DEFAULT_ROLE = 'user';
+
+/**
+ * Langganan habis bila `plan_until` sudah lewat. Role internal (superadmin/admin) tidak pernah
+ * kedaluwarsa. Logika yang sama ada di API Rust (`apps/api/src/auth.rs`).
+ */
+export function isPlanExpired(record: Record<string, unknown> | null, now = Date.now()) {
+	if (!record) return false;
+	const role = asRec(asRec(record.expand)?.role);
+	if (STAFF_ROLES.includes(text(role?.slug))) return false;
+	const until = pbTime(text(record.plan_until));
+	return Number.isFinite(until) && until <= now;
+}
 
 export function createPocketBase() {
 	const pb = new PocketBase(POCKETBASE_URL);
@@ -67,10 +84,11 @@ function toMenus(role: Rec | null): MenuItem[] {
  */
 export function toSessionUser(
 	record: Rec | null,
-	fallbackRole: Rec | null = null
+	fallbackRole: Rec | null = null,
+	planExpired = false
 ): SessionUser | null {
 	if (!record) return null;
-	const role = asRec(asRec(record.expand)?.role) ?? fallbackRole;
+	const role = planExpired ? fallbackRole : (asRec(asRec(record.expand)?.role) ?? fallbackRole);
 	return {
 		id: text(record.id),
 		email: text(record.email),
@@ -79,7 +97,9 @@ export function toSessionUser(
 		avatar: text(record.avatar),
 		role: text(role?.slug),
 		roleName: text(role?.name),
-		menus: toMenus(role)
+		menus: toMenus(role),
+		planUntil: text(record.plan_until),
+		planExpired
 	};
 }
 

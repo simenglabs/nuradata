@@ -24,6 +24,15 @@ pnpm format
 
 Jalankan satu app saja: `pnpm dev --filter @ulas-360/web` atau `--filter @ulas-360/api`.
 
+## Autentikasi email
+
+Pendaftaran dan login memakai kata sandi serta kode email sekali pakai dari PocketBase.
+Kode berlaku hingga 10 menit. Akun baru ditandai terverifikasi setelah kode diterima dan dimasukkan.
+
+1. Atur pengirim dan SMTP di PocketBase melalui **Settings → Mail settings**, lalu uji pengiriman email.
+2. Jalankan `pnpm --filter @ulas-360/web pb:setup` untuk mengaktifkan OTP dan MFA di koleksi `users`. Perintah ini memakai `POCKETBASE_URL`, `POCKETBASE_EMAIL`, dan `POCKETBASE_PASSWORD` dari `.env` root.
+3. Rilis web bersamaan dengan perubahan koleksi. Login versi sebelumnya belum menangani langkah MFA.
+
 ## Catatan
 - Saat dev, request `/api/*` dari web di-proxy oleh Vite ke `http://localhost:8080` (bisa diubah lewat env `API_URL`).
 - API membaca `PORT` (default 8080) dan `RUST_LOG`.

@@ -60,6 +60,7 @@
 
 	<Sidebar
 		user={data.user}
+		lockedMenus={data.lockedMenus}
 		{keywordQuery}
 		{collapsed}
 		{mobileOpen}
@@ -74,6 +75,8 @@
 	>
 		<Topbar
 			user={data.user}
+			tierName={data.tierName}
+			showUpgrade={data.showUpgrade}
 			showSearch={data.showSearch}
 			keyword={data.keyword}
 			{theme}

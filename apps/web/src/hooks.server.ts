@@ -5,10 +5,12 @@ import {
 	AUTH_COOKIE_MAX_AGE,
 	createPocketBase,
 	DEFAULT_ROLE,
+	isPlanExpired,
 	toSessionUser,
 	USER_EXPAND
 } from '#lib/server/pocketbase.js';
 import { parseTheme, PREF_COOKIES } from '#lib/prefs.js';
+import { checkSession, SESSION_COOKIE } from '#lib/server/session.js';
 
 const SECURITY_HEADERS = {
 	'x-content-type-options': 'nosniff',
@@ -87,15 +89,33 @@ const authenticate: Handle = async ({ event, resolve }) => {
 		}
 	}
 
+	let record = pb.authStore.isValid ? pb.authStore.record : null;
+	if (record) {
+		// Blokir akun + kunci 1 perangkat/1 IP (lihat session.ts).
+		const roleSlug = (record.expand as { role?: { slug?: string } } | undefined)?.role?.slug ?? '';
+		const kicked = checkSession(
+			record,
+			roleSlug,
+			event.cookies.get(SESSION_COOKIE),
+			event.getClientAddress()
+		);
+		if (kicked) {
+			pb.authStore.clear();
+			event.cookies.delete(SESSION_COOKIE, { path: '/' });
+			event.locals.kicked = kicked;
+			record = null;
+		}
+	}
+
 	let fallbackRole = null;
-	const record = pb.authStore.isValid ? pb.authStore.record : null;
-	if (record && !record.role) {
-		// Akun tanpa role (mis. baru daftar) diperlakukan sebagai role bawaan.
+	const planExpired = isPlanExpired(record);
+	if (record && (!record.role || planExpired)) {
+		// Akun tanpa role (mis. baru daftar) atau langganan habis → role bawaan (Free).
 		fallbackRole = await pb
 			.collection('roles')
 			.getFirstListItem(pb.filter('slug = {:slug}', { slug: DEFAULT_ROLE }), { expand: 'menus' })
 			.catch(() => null);
 	}
-	event.locals.user = toSessionUser(record, fallbackRole);
+	event.locals.user = toSessionUser(record, fallbackRole, planExpired);
 	return resolve(event);
 };

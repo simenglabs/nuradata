@@ -4,11 +4,17 @@
 	import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
 	import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open';
 	import X from '@lucide/svelte/icons/x';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import { nextTier, pbTime, STAFF_ROLES, tierOf } from '#lib/tiers.js';
 	import type { SessionUser } from '#lib/server/pocketbase.js';
 	import { carriesKeyword, initials, menuIcon } from './nav.js';
 
+	type NavItem = SessionUser['menus'][number] & { tier?: string; locked?: boolean };
+
 	let {
 		user,
+		lockedMenus = [],
 		keywordQuery,
 		collapsed,
 		mobileOpen,
@@ -16,6 +22,8 @@
 		onCloseMobile
 	}: {
 		user: SessionUser;
+		/** Menu yang belum termasuk paket pengguna; diarahkan ke halaman upgrade. */
+		lockedMenus?: (SessionUser['menus'][number] & { tier: string })[];
 		keywordQuery: string;
 		collapsed: boolean;
 		mobileOpen: boolean;
@@ -25,12 +33,51 @@
 
 	const groups = $derived(
 		Object.entries(
-			user.menus.reduce<Record<string, SessionUser['menus']>>((acc, m) => {
-				(acc[m.group || 'Menu'] ??= []).push(m);
-				return acc;
-			}, {})
+			[...user.menus, ...lockedMenus.map((m) => ({ ...m, locked: true }))]
+				.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
+				.reduce<Record<string, NavItem[]>>((acc, m) => {
+					(acc[m.group || 'Menu'] ??= []).push(m);
+					return acc;
+				}, {})
 		)
 	);
+	const hrefOf = (m: NavItem) =>
+		m.locked
+			? `/app/upgrade?menu=${encodeURIComponent(m.key)}`
+			: carriesKeyword(m.key)
+				? m.path + keywordQuery
+				: m.path;
+	// Kartu upgrade: saran tier berikutnya, atau ajakan perpanjang bila paket hampir/sudah habis.
+	const RENEW_WINDOW = 7 * 86_400_000;
+	const upgrade = $derived.by(() => {
+		if (STAFF_ROLES.includes(user.role)) return null;
+		const current = tierOf(user.role);
+		const until = pbTime(user.planUntil);
+		const left = until - Date.now();
+		if (user.planExpired) {
+			return {
+				title: 'Paket Anda berakhir',
+				body: 'Akses kembali ke Free. Perpanjang untuk membuka lagi menu Anda.',
+				cta: 'Perpanjang'
+			};
+		}
+		if (current && current.slug !== 'user' && Number.isFinite(left) && left <= RENEW_WINDOW) {
+			const days = Math.max(1, Math.ceil(left / 86_400_000));
+			return {
+				title: `${current.name} habis ${days} hari lagi`,
+				body: 'Perpanjang sekarang agar akses tidak terputus.',
+				cta: 'Perpanjang'
+			};
+		}
+		const next = nextTier(user.role);
+		if (!next) return null;
+		return {
+			title: `Upgrade ke ${next.name}`,
+			body: next.tagline,
+			cta: 'Lihat paket',
+			current: current?.name
+		};
+	});
 	// Label disembunyikan hanya di desktop saat diciutkan; drawer mobile selalu lengkap.
 	const hideLabel = $derived(collapsed ? 'md:sr-only' : '');
 </script>
@@ -100,18 +147,34 @@
 					<li>
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- path berasal dari data menu RBAC -->
 						<a
-							href={carriesKeyword(m.key) ? m.path + keywordQuery : m.path}
+							href={hrefOf(m)}
 							aria-current={active ? 'page' : undefined}
-							title={collapsed ? m.label : undefined}
+							title={collapsed
+								? m.label + (m.locked ? ` (paket ${m.tier})` : '')
+								: m.locked
+									? `Tersedia di paket ${m.tier}`
+									: undefined}
 							onclick={onCloseMobile}
 							class="flex h-10 items-center gap-3 rounded-[11px] border px-3 text-[13.5px] font-medium transition-colors duration-150
 							{collapsed ? 'md:justify-center md:px-0' : ''}
 							{active
 								? 'border-line bg-raised text-primary'
-								: 'border-transparent text-muted hover:bg-raised hover:text-fg'}"
+								: 'border-transparent text-muted hover:bg-raised hover:text-fg'}
+							{m.locked ? 'opacity-60' : ''}"
 						>
 							<Icon size={18} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
 							<span class="truncate {hideLabel}">{m.label}</span>
+							{#if m.locked}
+								<span class="ml-auto flex shrink-0 items-center gap-1 {hideLabel}">
+									<span
+										class="rounded-md border border-line px-1.5 py-px text-[10px] font-semibold tracking-[0.04em] uppercase"
+									>
+										{m.tier}
+									</span>
+									<Lock size={13} strokeWidth={2} aria-hidden="true" />
+									<span class="sr-only">terkunci</span>
+								</span>
+							{/if}
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</li>
@@ -119,6 +182,45 @@
 			</ul>
 		{/each}
 	</nav>
+
+	{#if upgrade}
+		<div class="px-3 pb-3 {collapsed ? 'md:hidden' : ''}">
+			<div class="rounded-[14px] border border-primary/40 bg-primary/10 p-3.5">
+				<div class="flex items-center gap-2">
+					<span
+						class="grid size-7 shrink-0 place-items-center rounded-[9px] bg-primary text-on-primary"
+						aria-hidden="true"
+					>
+						<Sparkles size={15} strokeWidth={2} />
+					</span>
+					<p class="min-w-0 text-[13px] leading-tight font-semibold">{upgrade.title}</p>
+				</div>
+				<p class="mt-2 text-[12px] leading-snug text-muted">
+					{#if upgrade.current}Paket Anda: {upgrade.current}.
+					{/if}{upgrade.body}
+				</p>
+				<a
+					href={resolve('/app/upgrade')}
+					onclick={onCloseMobile}
+					class="nd-btn nd-btn-primary mt-3 h-8 min-h-8 w-full text-[12.5px]"
+				>
+					{upgrade.cta}
+				</a>
+			</div>
+		</div>
+		{#if collapsed}
+			<div class="flex justify-center pb-2 max-md:hidden">
+				<a
+					href={resolve('/app/upgrade')}
+					class="nd-btn nd-btn-primary size-10 px-0"
+					title={upgrade.title}
+					aria-label={upgrade.title}
+				>
+					<Sparkles size={18} strokeWidth={1.75} aria-hidden="true" />
+				</a>
+			</div>
+		{/if}
+	{/if}
 
 	<div class="space-y-2 border-t border-line p-3">
 		<button

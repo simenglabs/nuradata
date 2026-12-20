@@ -9,6 +9,7 @@
 	import Footer from '#lib/components/landing/Footer.svelte';
 	import DashboardMock from '#lib/components/landing/DashboardMock.svelte';
 	import ChallengeForm from '#lib/components/landing/ChallengeForm.svelte';
+	import Pricing from '#lib/components/landing/Pricing.svelte';
 	import ScrollStory from '#lib/components/landing/ScrollStory.svelte';
 	import SourceDemo from '#lib/components/landing/SourceDemo.svelte';
 	import Glass from '#lib/components/glass/Glass.svelte';
@@ -171,6 +172,20 @@
 					</li>
 				{/each}
 			</ol>
+		</section>
+
+		<section id="harga" class="landing-wrap landing-section">
+			<div class="section-copy">
+				<p class="section-label">Harga</p>
+				<h2>Pilih paket sesuai kebutuhan.</h2>
+				<p class="section-lead">
+					Mulai gratis, upgrade kapan saja. Pembayaran manual lewat Telegram, paket aktif setelah
+					dikonfirmasi admin.
+				</p>
+			</div>
+			<div class="reveal">
+				<Pricing loggedIn={!!data.user} />
+			</div>
 		</section>
 
 		<section id="tantangan" class="contact">

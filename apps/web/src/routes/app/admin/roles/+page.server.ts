@@ -45,7 +45,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})
 	);
 
-	const rank = (r: RoleRec) => ({ superadmin: 0, admin: 1, user: 2 })[r.slug] ?? (r.system ? 3 : 4);
+	const rank = (r: RoleRec) =>
+		({ superadmin: 0, admin: 1, user: 2, standard: 3, elite: 4, ultimate: 5 })[r.slug] ??
+		(r.system ? 6 : 7);
 	roles.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 
 	return {

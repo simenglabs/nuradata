@@ -21,6 +21,7 @@ const CACHE_TTL: Duration = Duration::from_secs(60);
 /// Token yang ditolak PocketBase di-cache agar tidak dicek berulang.
 const DENY_TTL: Duration = Duration::from_secs(60);
 const MAX_TOKEN_LEN: usize = 4096;
+/// Role bawaan (tier Free): akun tanpa role dan langganan yang sudah habis.
 const DEFAULT_ROLE: &str = "user";
 
 #[derive(Clone, Debug)]
@@ -108,7 +109,10 @@ impl PocketBase {
         }
         let body: Value = res.json().await?;
         let record = body.get("record").ok_or(ApiError::Unauthorized)?;
-        let role = record.pointer("/expand/role");
+        // Langganan habis → role bawaan (Free). Sama dengan `isPlanExpired` di web.
+        let role = record
+            .pointer("/expand/role")
+            .filter(|r| !plan_expired(r, record, &pb_now()));
 
         let (role_slug, menus) = match role {
             Some(r) => (
@@ -155,6 +159,45 @@ impl PocketBase {
         cache.insert(token.to_string(), (Instant::now(), user.clone()));
         Ok(user)
     }
+}
+
+/// Role internal tidak berlangganan sehingga tidak pernah kedaluwarsa.
+const STAFF_ROLES: [&str; 2] = ["superadmin", "admin"];
+
+fn plan_expired(role: &Value, record: &Value, now: &str) -> bool {
+    let slug = role.get("slug").and_then(Value::as_str).unwrap_or_default();
+    if STAFF_ROLES.contains(&slug) {
+        return false;
+    }
+    record
+        .get("plan_until")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        // Format PocketBase "YYYY-MM-DD HH:MM:SS.sssZ" bisa dibandingkan sebagai teks.
+        .is_some_and(|until| until <= now)
+}
+
+/// Waktu sekarang (UTC) dalam format tanggal PocketBase.
+fn pb_now() -> String {
+    let d = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let secs = d.as_secs();
+    let (h, m, s) = (secs / 3600 % 24, secs / 60 % 60, secs % 60);
+    // Konversi hari sejak epoch → tanggal sipil (algoritma Howard Hinnant).
+    let z = (secs / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02} {h:02}:{m:02}:{s:02}.{:03}Z",
+        d.subsec_millis()
+    )
 }
 
 fn urlencode(s: &str) -> String {
@@ -220,6 +263,27 @@ fn fail(state: &AppState, ip: &str) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pb_now_matches_pocketbase_format() {
+        let now = pb_now();
+        assert_eq!(now.len(), "2026-12-20 10:00:00.000Z".len());
+        assert!(now.as_str() > "2026-01-01" && now.ends_with('Z'));
+    }
+
+    #[test]
+    fn plan_expiry() {
+        let now = "2026-12-20 10:00:00.000Z";
+        let elite = serde_json::json!({ "slug": "elite" });
+        let admin = serde_json::json!({ "slug": "admin" });
+        let past = serde_json::json!({ "plan_until": "2026-12-01 00:00:00.000Z" });
+        let future = serde_json::json!({ "plan_until": "2027-01-01 00:00:00.000Z" });
+        let none = serde_json::json!({ "plan_until": "" });
+        assert!(plan_expired(&elite, &past, now));
+        assert!(!plan_expired(&elite, &future, now));
+        assert!(!plan_expired(&elite, &none, now));
+        assert!(!plan_expired(&admin, &past, now));
+    }
 
     #[test]
     fn superadmin_can_everything() {

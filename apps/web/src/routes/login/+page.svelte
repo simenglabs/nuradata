@@ -2,7 +2,7 @@
 	import AuthPage from '#lib/components/auth/AuthPage.svelte';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 </script>
 
-<AuthPage mode="login" {form} />
+<AuthPage mode="login" {form} challenge={data.challenge} notice={data.notice} />

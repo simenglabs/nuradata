@@ -1,22 +1,29 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { ClientResponseError, fieldErrors, formText, USER_EXPAND } from '#lib/server/pocketbase.js';
+import { authChallenge, beginChallenge, finishChallenge } from '#lib/server/auth-challenge.js';
+import { ClientResponseError, fieldErrors, formText } from '#lib/server/pocketbase.js';
 import { registerByIp, tooMany } from '#lib/server/ratelimit.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = ({ locals, cookies, setHeaders }) => {
 	if (locals.user) redirect(303, '/app');
+	setHeaders({ 'cache-control': 'no-store' });
+	return { challenge: authChallenge(cookies, '/register') };
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals, getClientAddress }) => {
+	default: async (event) => {
+		const { request, locals, getClientAddress } = event;
+		if (locals.user) redirect(303, '/app');
 		const form = await request.formData();
+		if (formText(form, 'operation')) return finishChallenge(event, '/register', form, '/app');
+
 		const name = formText(form, 'name').trim();
-		const email = formText(form, 'email').trim();
+		const email = formText(form, 'email').trim().toLowerCase();
 		const password = formText(form, 'password');
 
 		const errors: Record<string, string> = {};
-		if (!name) errors.name = 'Wajib diisi.';
-		if (!email) errors.email = 'Wajib diisi.';
+		if (!name || name.length > 255) errors.name = 'Isi nama lengkap (maksimal 255 karakter).';
+		if (!email || email.length > 254) errors.email = 'Isi alamat email yang valid.';
 		if (password.length < 8) errors.password = 'Kata sandi minimal 8 karakter.';
 		if (Object.keys(errors).length) return fail(400, { name, email, errors });
 
@@ -40,7 +47,6 @@ export const actions: Actions = {
 					message: Object.keys(fe).length ? undefined : 'Pendaftaran gagal. Periksa data Anda.'
 				});
 			}
-			console.error('[auth] registrasi gagal', err);
 			return fail(503, {
 				name,
 				email,
@@ -48,16 +54,6 @@ export const actions: Actions = {
 			});
 		}
 
-		// Langsung masuk setelah akun dibuat.
-		try {
-			await locals.pb
-				.collection('users')
-				.authWithPassword(email, password, { expand: USER_EXPAND });
-		} catch (err) {
-			console.error('[auth] login setelah registrasi gagal', err);
-			redirect(303, '/login');
-		}
-
-		redirect(303, '/app');
+		return beginChallenge(event, '/register', email, password);
 	}
 };

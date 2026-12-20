@@ -9,6 +9,8 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import { pbTime } from '#lib/tiers.js';
 	import type { SessionUser } from '#lib/server/pocketbase.js';
 	import type { Theme } from '#lib/prefs.js';
 	import { withParams } from '#lib/components/dashboard/url.svelte.js';
@@ -16,6 +18,8 @@
 
 	let {
 		user,
+		tierName = '',
+		showUpgrade = false,
 		showSearch,
 		keyword,
 		theme,
@@ -25,6 +29,8 @@
 		onOpenMobile
 	}: {
 		user: SessionUser;
+		tierName?: string;
+		showUpgrade?: boolean;
 		showSearch: boolean;
 		keyword: string;
 		theme: Theme;
@@ -40,6 +46,11 @@
 		{ v: 'dark', label: 'Gelap', Icon: Moon }
 	] as const;
 	const searchFilters = ['days', 'sentiment', 'scope', 'source', 'province'];
+	const dateFmt = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' });
+	const planUntil = $derived.by(() => {
+		const t = pbTime(user.planUntil);
+		return Number.isFinite(t) && !user.planExpired ? dateFmt.format(t) : '';
+	});
 
 	let searchEl = $state<HTMLInputElement>();
 	let menuOpen = $state(false);
@@ -136,6 +147,16 @@
 	{/if}
 
 	<div class="ml-auto flex items-center gap-2">
+		{#if showUpgrade}
+			<a
+				href={resolve('/app/upgrade')}
+				class="nd-btn nd-btn-secondary h-10 gap-2 px-3 text-[13px]"
+				title={tierName ? `Paket ${tierName}` : undefined}
+			>
+				<Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+				<span class="max-sm:sr-only">Upgrade</span>
+			</a>
+		{/if}
 		<div
 			role="radiogroup"
 			aria-label="Tema tampilan"
@@ -174,7 +195,13 @@
 				<div class="px-3 py-2">
 					<p class="truncate text-[14px] font-semibold">{user.name || user.email}</p>
 					<p class="truncate text-[12px] text-muted">{user.email}</p>
-					<p class="mt-1 text-[12px] text-muted">Role: {user.roleName}</p>
+					{#if tierName}
+						<p class="mt-1 text-[12px] text-muted">
+							Paket: {tierName}{planUntil ? ` · sampai ${planUntil}` : ''}
+						</p>
+					{:else}
+						<p class="mt-1 text-[12px] text-muted">Role: {user.roleName}</p>
+					{/if}
 				</div>
 				<div class="my-1 border-t border-line"></div>
 				<fieldset class="px-3 py-2 sm:hidden">

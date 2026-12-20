@@ -9,6 +9,8 @@ declare global {
 		interface Locals {
 			pb: PocketBase;
 			user: SessionUser | null;
+			/** Sesi diputus pada request ini (perangkat lain, IP berubah, atau diblokir). */
+			kicked?: import('#lib/server/session.js').KickReason;
 		}
 		interface PageData {
 			user: SessionUser | null;
