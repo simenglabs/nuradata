@@ -5,8 +5,11 @@
 		dot,
 		class: klass = '',
 		children
-	}: { /** Kelas warna titik (mis. bg-pos) */ dot?: string; class?: string; children: Snippet } =
-		$props();
+	}: {
+		/** Kelas warna titik (mis. bg-pos) */ dot?: string;
+		class?: string;
+		children: Snippet;
+	} = $props();
 </script>
 
 <span

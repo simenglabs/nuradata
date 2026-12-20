@@ -75,9 +75,9 @@
 	</form>
 
 	{#if chips.length}
-		<ul class="flex flex-wrap items-center gap-1.5" aria-label="Filter aktif">
+		<ul class="flex max-w-full min-w-0 flex-wrap items-center gap-1.5" aria-label="Filter aktif">
 			{#each chips as c (c.label)}
-				<li><Chip label={c.label} href={c.href} /></li>
+				<li class="max-w-full min-w-0"><Chip label={c.label} href={c.href} /></li>
 			{/each}
 		</ul>
 		<Button

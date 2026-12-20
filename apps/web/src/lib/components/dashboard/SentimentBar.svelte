@@ -26,7 +26,8 @@
 			{#each SENTIMENT_ORDER as k (k)}
 				{#if counts[k]}
 					<div
-						class="{SENTIMENT[k].cls} transition-[width] duration-700 ease-[var(--nd-ease)] first:rounded-l-full last:rounded-r-full"
+						class="{SENTIMENT[k]
+							.cls} transition-[width] duration-700 ease-[var(--nd-ease)] first:rounded-l-full last:rounded-r-full"
 						style="width: {(counts[k] / total) * 100}%"
 						title="{SENTIMENT[k].label}: {nf.format(counts[k])} ({pct(counts[k], total)})"
 					></div>

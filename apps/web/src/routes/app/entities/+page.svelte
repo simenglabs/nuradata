@@ -8,9 +8,8 @@
 	import PageHead from '#lib/components/dashboard/PageHead.svelte';
 	import FilterBar from '#lib/components/dashboard/FilterBar.svelte';
 	import Stats from '#lib/components/dashboard/Stats.svelte';
-	import Panel from '#lib/components/dashboard/Panel.svelte';
+	import Panel from '#lib/components/glass/Card.svelte';
 	import RankingTable from '#lib/components/dashboard/RankingTable.svelte';
-	import { nf } from '#lib/components/dashboard/format.js';
 	import { withParams } from '#lib/components/dashboard/url.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -37,8 +36,8 @@
 	]);
 	const top = (items: { key: string; count: number }[]) =>
 		items[0]
-			? { v: nf.format(items[0].count), sub: `${items[0].key} · dokumen` }
-			: { v: '—', sub: 'Belum ada data' };
+			? { n: items[0].count, sub: `${items[0].key} · dokumen` }
+			: { n: null, sub: 'Belum ada data' };
 	// Drill-down ke dokumen sumber: sosial → halaman sosial, lainnya → berita.
 	const evidence = (name: string) =>
 		`${resolve(data.scope === 'social' ? '/app/social' : '/app/news')}?${new URLSearchParams({
@@ -54,15 +53,7 @@
 	title="Entitas & emiten"
 	lead="Peringkat dokumen berdasarkan entitas · {scopeText} · {f.days} hari terakhir"
 	days={f.days}
->
-	{#snippet actions()}
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- route sudah di-resolve sebelum menambahkan filter -->
-		<a class="nd-btn nd-btn-secondary" href={resolve('/app/entities/geospatial') + withParams({})}>
-			<MapPin size={16} aria-hidden="true" /> Geospasial
-		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-	{/snippet}
-</PageHead>
+/>
 <div class="mt-5">
 	<FilterBar
 		filters={f}
@@ -98,7 +89,7 @@
 		items={[
 			{
 				k: 'Dokumen dianalisis',
-				v: nf.format(e.documents),
+				n: e.documents,
 				sub: `Cakupan: ${scopeText}`,
 				icon: FileText
 			},

@@ -1,14 +1,13 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FilterBar from '#lib/components/dashboard/FilterBar.svelte';
 	import PageHead from '#lib/components/dashboard/PageHead.svelte';
-	import Panel from '#lib/components/dashboard/Panel.svelte';
+	import Panel from '#lib/components/glass/Card.svelte';
 	import SentimentBar from '#lib/components/dashboard/SentimentBar.svelte';
 	import Stats from '#lib/components/dashboard/Stats.svelte';
 	import VolumeChart from '#lib/components/dashboard/VolumeChart.svelte';
-	import { nf, pct } from '#lib/components/dashboard/format.js';
+	import { nf, ratio } from '#lib/components/dashboard/format.js';
 	import { withParams } from '#lib/components/dashboard/url.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -35,18 +34,7 @@
 	title="Analitik geospasial"
 	lead="Sebaran wilayah yang disebut dalam berita dan percakapan publik"
 	days={data.filters.days}
->
-	{#snippet actions()}
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- route sudah di-resolve sebelum menambahkan filter -->
-		<a
-			class="nd-btn nd-btn-secondary"
-			href={resolve('/app/entities') + withParams({ province: null })}
-		>
-			<ArrowLeft size={16} aria-hidden="true" /> Entitas & emiten
-		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-	{/snippet}
-</PageHead>
+/>
 
 <div class="mt-5">
 	<FilterBar
@@ -87,16 +75,17 @@
 		items={[
 			{
 				k: parent ? 'Dokumen terkait provinsi' : 'Dokumen dianalisis',
-				v: nf.format(denominator)
+				n: denominator
 			},
 			{
 				k: 'Dokumen terpetakan',
-				v: nf.format(geo.covered),
+				n: geo.covered,
 				sub: 'Cocok ke kode ' + level
 			},
 			{
 				k: 'Cakupan pemetaan',
-				v: denominator ? pct(geo.covered, denominator) : '—',
+				n: ratio(geo.covered, denominator),
+				fmt: 'pct',
 				sub: parent
 					? 'Dari dokumen yang menyebut wilayah di provinsi ini'
 					: nf.format(geo.with_location) + ' dokumen memiliki sebutan lokasi'

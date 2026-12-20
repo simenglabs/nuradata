@@ -86,9 +86,7 @@
 			id="konten"
 			tabindex="-1"
 			aria-busy={busy}
-			class="mx-auto w-full max-w-[1600px] min-w-0 flex-1 pt-6 pb-10 outline-none sm:px-1 {busy
-				? 'opacity-70 transition-opacity delay-150'
-				: ''}"
+			class="mx-auto w-full max-w-[1600px] min-w-0 flex-1 pt-6 pb-10 outline-none sm:px-1"
 		>
 			{@render children()}
 		</main>

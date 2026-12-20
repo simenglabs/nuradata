@@ -12,6 +12,10 @@
 		data.roles.filter((r) => data.isSuperadmin || r.slug !== 'superadmin')
 	);
 	const dateFmt = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' });
+	const formatCreated = (value: string | undefined) => {
+		const timestamp = Date.parse((value ?? '').replace(' ', 'T'));
+		return Number.isFinite(timestamp) ? dateFmt.format(timestamp) : '—';
+	};
 	const input = 'nd-control h-10 w-full px-3 text-[14px]';
 	const select = 'nd-control h-9 px-2.5 text-[13px] disabled:opacity-50';
 
@@ -54,10 +58,10 @@
 	<form
 		method="post"
 		action="?/create"
-		class="nd-panel mb-6 grid gap-4 p-5 sm:grid-cols-[1fr_1fr_200px_auto] sm:items-end"
+		class="nd-panel mb-6 grid gap-4 p-5 sm:grid-cols-2 sm:items-end xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,200px)_auto]"
 		use:enhance={submitting('create')}
 	>
-		<label class="grid gap-2">
+		<label class="grid min-w-0 gap-2">
 			<span class="nd-label">Nama</span>
 			<input
 				class={input}
@@ -66,7 +70,7 @@
 				value={form?.action === 'create' ? (form.name ?? '') : ''}
 			/>
 		</label>
-		<label class="grid gap-2">
+		<label class="grid min-w-0 gap-2">
 			<span class="nd-label">Email</span>
 			<input
 				class={input}
@@ -77,9 +81,9 @@
 				value={form?.action === 'create' && !form.ok ? (form.email ?? '') : ''}
 			/>
 		</label>
-		<label class="grid gap-2">
+		<label class="grid min-w-0 gap-2">
 			<span class="nd-label">Role</span>
-			<select class="{select} h-10" name="role">
+			<select class="{select} h-10 w-full" name="role">
 				<option value="">Pengguna (bawaan)</option>
 				{#each assignable as r (r.id)}
 					{#if r.slug !== 'user'}<option value={r.id}>{r.name}</option>{/if}
@@ -161,7 +165,7 @@
 							{u.verified ? 'Terverifikasi' : 'Belum verifikasi'}
 						</span>
 					</td>
-					<td class="px-4 py-3 text-muted">{dateFmt.format(new Date(u.created))}</td>
+					<td class="px-4 py-3 text-muted">{formatCreated(u.created)}</td>
 					<td class="px-4 py-3">
 						<div class="flex justify-end gap-1">
 							{#if data.isSuperadmin && !isMe}

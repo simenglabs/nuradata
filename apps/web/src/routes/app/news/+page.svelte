@@ -7,14 +7,14 @@
 	import PageHead from '#lib/components/dashboard/PageHead.svelte';
 	import FilterBar from '#lib/components/dashboard/FilterBar.svelte';
 	import Stats from '#lib/components/dashboard/Stats.svelte';
-	import Panel from '#lib/components/dashboard/Panel.svelte';
+	import Panel from '#lib/components/glass/Card.svelte';
 	import SentimentDonut from '#lib/components/dashboard/SentimentDonut.svelte';
 	import VolumeChart from '#lib/components/dashboard/VolumeChart.svelte';
 	import RankingTable from '#lib/components/dashboard/RankingTable.svelte';
 	import Pager from '#lib/components/dashboard/Pager.svelte';
 	import NewsThumb from '#lib/components/dashboard/NewsThumb.svelte';
 	import SentimentTag from '#lib/components/dashboard/SentimentTag.svelte';
-	import { dateTime, nf, pct } from '#lib/components/dashboard/format.js';
+	import { dateTime, nf, ratio } from '#lib/components/dashboard/format.js';
 	import { withParams } from '#lib/components/dashboard/url.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -34,22 +34,24 @@
 <div class="mt-4">
 	<Stats
 		items={[
-			{ k: 'Artikel', v: nf.format(s.total), sub: 'Hasil filter saat ini', icon: Newspaper },
+			{ k: 'Artikel', n: s.total, sub: 'Hasil filter saat ini', icon: Newspaper },
 			{
 				k: 'Rata-rata per hari',
-				v: nf.format(perDay),
+				n: perDay,
 				sub: `Dari ${s.volume.length} hari data`,
 				icon: CalendarDays
 			},
 			{
 				k: 'Bernada positif',
-				v: pct(s.sentiment.pos, t),
+				n: ratio(s.sentiment.pos, t),
+				fmt: 'pct',
 				sub: `${nf.format(s.sentiment.pos)} dari ${nf.format(t)} artikel berlabel`,
 				icon: TrendingUp
 			},
 			{
 				k: 'Bernada negatif',
-				v: pct(s.sentiment.neg, t),
+				n: ratio(s.sentiment.neg, t),
+				fmt: 'pct',
 				sub: `${nf.format(s.sentiment.neg)} dari ${nf.format(t)} artikel berlabel`,
 				icon: TrendingDown
 			}

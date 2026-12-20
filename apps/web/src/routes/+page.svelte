@@ -1,48 +1,81 @@
 <script lang="ts">
+	import Activity from '@lucide/svelte/icons/activity';
+	import Globe from '@lucide/svelte/icons/globe';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Newspaper from '@lucide/svelte/icons/newspaper';
+	import ScanSearch from '@lucide/svelte/icons/scan-search';
 	import Navbar from '#lib/components/landing/Navbar.svelte';
 	import Footer from '#lib/components/landing/Footer.svelte';
-	import HeroGraphic from '#lib/components/landing/HeroGraphic.svelte';
 	import DashboardMock from '#lib/components/landing/DashboardMock.svelte';
 	import ChallengeForm from '#lib/components/landing/ChallengeForm.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import ScrollStory from '#lib/components/landing/ScrollStory.svelte';
+	import SourceDemo from '#lib/components/landing/SourceDemo.svelte';
+	import Glass from '#lib/components/glass/Glass.svelte';
 	import Asset3D, { type Asset3DName } from '#lib/components/ui/Asset3D.svelte';
+	import { PREF_COOKIES, savePref, type Theme } from '#lib/prefs.js';
+	import type { PageProps } from './$types';
 
-	const sources = ['Berita daring', 'Media sosial', 'Media nasional', 'Media regional'];
+	let { data }: PageProps = $props();
+	let theme = $derived(data.theme);
 
-	const steps: { key: string; title: string; body: string; flow: string; asset: Asset3DName }[] = [
+	$effect(() => {
+		const root = document.documentElement;
+		root.dataset.theme = theme;
+		root.dataset.transparency = data.reducedTransparency ? 'reduced' : '';
+		return () => {
+			root.dataset.theme = '';
+			root.dataset.transparency = '';
+		};
+	});
+
+	function setTheme(value: Theme) {
+		theme = value;
+		savePref(PREF_COOKIES.theme, value);
+	}
+
+	const capabilities = [
+		{
+			title: 'Berita',
+			body: 'Ikuti perkembangan isu dari media nasional dan regional.',
+			icon: Newspaper
+		},
+		{
+			title: 'Media sosial',
+			body: 'Lihat tren percakapan dan distribusi sentimennya.',
+			icon: Activity
+		},
+		{
+			title: 'Entitas & emiten',
+			body: 'Telusuri tokoh, organisasi, dan emiten yang sering disebut.',
+			icon: ScanSearch
+		},
+		{
+			title: 'Geospasial',
+			body: 'Lihat wilayah yang disebut, dari provinsi sampai kabupaten dan kota.',
+			icon: MapPin
+		}
+	];
+
+	const steps: { key: string; title: string; body: string; asset: Asset3DName }[] = [
 		{
 			key: 'Kumpulkan',
 			title: 'Semua sumber, satu tempat',
 			body: 'Berita dan percakapan sosial dikumpulkan secara otomatis.',
-			flow: 'Data mengalir',
 			asset: 'collect'
 		},
 		{
 			key: 'Pahami',
-			title: 'Dibaca oleh AI',
-			body: 'Nada, topik, dan pihak yang terlibat dikenali untuk Anda.',
-			flow: 'Model belajar',
+			title: 'Kenali topik dan sentimen',
+			body: 'AI membantu mengenali nada, topik, dan pihak yang terlibat.',
 			asset: 'understand'
 		},
 		{
 			key: 'Sampaikan',
-			title: 'Wawasan siap pakai',
-			body: 'Hasilnya tersaji jelas, siap untuk keputusan.',
-			flow: 'Wawasan siap',
+			title: 'Telusuri temuan ke sumbernya',
+			body: 'Lihat hasil di dashboard dan buka dokumen sumber saat perlu konteks tambahan.',
 			asset: 'deliver'
 		}
-	];
-
-	const stats = [
-		{ v: '360°', k: 'sudut pandang', d: 'Berita dan media sosial dalam satu gambaran.' },
-		{ v: '1 layar', k: 'untuk semua tim', d: 'Semua orang melihat situasi yang sama.' },
-		{ v: '2 klik', k: 'menuju jawaban', d: 'Dari pertanyaan ke wawasan, tanpa menunggu.' }
-	];
-
-	const capabilities = [
-		{ t: 'Sentimen', d: 'Tahu nada pembicaraan.' },
-		{ t: 'Isu & tokoh', d: 'Tahu siapa dan apa yang dibicarakan.' },
-		{ t: 'Sinyal pasar', d: 'Tahu dampaknya bagi bisnis Anda.' }
 	];
 </script>
 
@@ -50,176 +83,279 @@
 	<title>Nuradata 360 — Media & social intelligence berbasis AI</title>
 	<meta
 		name="description"
-		content="Pantau berita dan percakapan sosial dalam satu platform, untuk keputusan yang lebih cepat."
+		content="Pantau berita dan percakapan sosial, telusuri sentimen, entitas, dan wilayah dalam satu platform."
 	/>
 </svelte:head>
 
-<Navbar />
+<div class="nd-app landing min-h-dvh">
+	<a
+		href="#konten"
+		class="sr-only z-[60] rounded-lg bg-primary px-3 py-2 text-on-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+	>
+		Lewati ke konten
+	</a>
+	<Navbar {theme} onTheme={setTheme} />
 
-<main>
-	<!-- ============ HERO (gelap) ============ -->
-	<section class="section-x bg-ink-900 pt-[72px] text-alabaster-200">
-		<div class="container-site">
-			<div class="grid items-center gap-12 pt-16 pb-16 lg:grid-cols-2 lg:gap-[4%] lg:pt-24">
-				<div>
-					<p class="eyebrow text-forest-300">AI untuk media & social intelligence</p>
-					<h1 class="heading-display mt-5 text-white">Dengar semua percakapan, dari satu layar.</h1>
-					<p class="lead mt-6 max-w-xl text-alabaster-200">
-						Lihat gambaran lengkap reputasi dan isu Anda, hanya dengan 2 klik.
+	<main id="konten" tabindex="-1" class="outline-none">
+		<ScrollStory />
+
+		<div class="coverage">
+			<div class="landing-wrap coverage-inner">
+				<p class="flex items-center gap-2 font-medium">
+					<Globe size={18} strokeWidth={1.75} class="text-primary" aria-hidden="true" />
+					Pemantauan di seluruh Indonesia
+				</p>
+				<ul aria-label="Cakupan sumber">
+					<li>Media nasional</li>
+					<li>Media regional</li>
+					<li>Media sosial</li>
+				</ul>
+			</div>
+		</div>
+
+		<section id="platform" class="landing-wrap landing-section">
+			<div class="platform-grid">
+				<div class="section-copy">
+					<p class="section-label">Platform</p>
+					<h2>Semua sinyal dalam satu platform.</h2>
+					<p class="section-lead">
+						Lihat perkembangan isu, pihak yang terlibat, sentimen, dan wilayah yang disebut.
 					</p>
-					<div class="mt-8 flex flex-wrap items-center gap-2">
-						<Button variant="light" href="#platform">Lihat platform</Button>
-						<Button variant="link-light" href="#tantangan" class="pl-7">Minta demo</Button>
-					</div>
+					<a class="section-link" href="#sumber">
+						Coba penelusuran sumber <ArrowUpRight size={16} aria-hidden="true" />
+					</a>
 				</div>
-				<HeroGraphic />
-			</div>
-
-			<!-- strip sumber -->
-			<div
-				class="rule-forest flex flex-col gap-4 border-t py-6 md:flex-row md:items-center md:gap-[2%]"
-			>
-				<p class="text-lg text-alabaster-200 md:w-[30%]">
-					Memantau percakapan di seluruh Indonesia
-				</p>
-				<div class="relative overflow-hidden md:w-[70%]">
-					<div class="flex w-max animate-flow gap-10" style="--flow-distance: -50%">
-						{#each [...sources, ...sources] as s, i (i)}
-							<span
-								class="font-label text-lg font-semibold tracking-[0.08em] whitespace-nowrap text-alabaster-400 uppercase"
-							>
-								{s}
-							</span>
-						{/each}
-					</div>
-					<div
-						class="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-ink-900"
-					></div>
-					<div
-						class="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-ink-900"
-					></div>
+				<div class="reveal min-w-0">
+					<DashboardMock />
 				</div>
 			</div>
-		</div>
-	</section>
-
-	<!-- ============ PLATFORM (terang) ============ -->
-	<section id="platform" class="section-x scroll-mt-20 bg-alabaster-100">
-		<div class="container-site flex flex-col gap-16 py-24 lg:gap-20 lg:py-[120px]">
-			<div class="grid items-end gap-8 lg:grid-cols-2">
-				<div>
-					<p class="eyebrow text-forest-600">Platform kami</p>
-					<h2 class="heading-1 mt-4 text-ink-900">Satu platform untuk semua percakapan.</h2>
-				</div>
-				<p class="lead text-ink-800">
-					Apa yang dibicarakan, siapa yang terlibat, dan bagaimana nadanya.
-				</p>
-			</div>
-			<DashboardMock />
-			<div
-				class="rule-forest grid gap-px overflow-hidden rounded-md border bg-forest-500/40 sm:grid-cols-3"
-			>
-				{#each capabilities as c (c.t)}
-					<div class="bg-alabaster-100 p-6">
-						<p class="eyebrow text-forest-600">{c.t}</p>
-						<p class="mt-3 text-ink-800">{c.d}</p>
-					</div>
+			<ul class="capabilities reveal">
+				{#each capabilities as capability (capability.title)}
+					<li>
+						<capability.icon size={22} strokeWidth={1.65} class="text-primary" aria-hidden="true" />
+						<h3>{capability.title}</h3>
+						<p>{capability.body}</p>
+					</li>
 				{/each}
-			</div>
-			<div class="flex justify-center">
-				<Button variant="ghost" href="#cara-kerja">Cara kerjanya</Button>
-			</div>
-		</div>
-	</section>
+			</ul>
+		</section>
 
-	<!-- ============ CARA KERJA (alabaster gelap, garis grid) ============ -->
-	<section id="cara-kerja" class="section-x scroll-mt-20 bg-alabaster-300">
-		<div class="container-site">
-			<div
-				class="border-x border-b border-forest-500 px-5 pt-24 pb-16 sm:px-8 lg:pt-[120px] lg:pb-20"
-			>
-				<p class="eyebrow text-forest-600">Bagaimana cara kerjanya?</p>
-				<div class="mt-4 grid gap-6 lg:grid-cols-2">
-					<h2 class="heading-1 text-ink-900">Dari data, ke model, ke keputusan.</h2>
-					<p class="lead text-ink-800">Temukan isu dan peluang sebelum menjadi besar.</p>
+		<section id="mengapa" class="proof">
+			<div class="landing-wrap landing-section">
+				<div id="sumber" class="section-copy proof-heading">
+					<p class="section-label">Penelusuran sumber</p>
+					<h2>Periksa bukti di balik jawaban.</h2>
+					<p class="section-lead">
+						Pilih pertanyaan tentang mobilitas Jakarta, lalu buka rujukannya. Jawaban dan dokumen di
+						bawah memakai data ilustratif.
+					</p>
 				</div>
+				<SourceDemo />
 			</div>
-			{#each steps as s, i (s.key)}
-				<div class="flex border-x border-b border-forest-500">
-					<div class="hidden w-1/4 p-8 md:block">
-						<p class="dots font-label text-sm tracking-wider text-forest-600 uppercase">{s.flow}</p>
-						<Asset3D name={s.asset} class="mx-auto mt-2 w-full max-w-44" />
-					</div>
-					<div
-						class="grid w-full gap-4 p-5 sm:p-8 md:w-3/4 md:grid-cols-[1fr_2fr] md:border-l md:border-forest-500"
-					>
-						<div>
-							<Asset3D name={s.asset} class="-ml-2 w-28 md:hidden" />
-							<p class="font-label text-sm font-semibold text-forest-600">0{i + 1}</p>
-							<p
-								class="mt-1 font-label text-3xl font-semibold tracking-[0.08em] text-ink-900 uppercase"
-							>
-								{s.key}
-							</p>
+		</section>
+
+		<section id="cara-kerja" class="landing-wrap landing-section">
+			<div class="section-copy">
+				<p class="section-label">Cara kerja</p>
+				<h2>Dari sumber ke temuan.</h2>
+			</div>
+			<ol class="workflow reveal">
+				{#each steps as step (step.key)}
+					<li>
+						<div class="workflow-art"><Asset3D name={step.asset} class="w-36 sm:w-44" /></div>
+						<div class="workflow-copy">
+							<p class="section-label">{step.key}</p>
+							<h3>{step.title}</h3>
+							<p>{step.body}</p>
 						</div>
-						<div>
-							<h3 class="heading-3 text-ink-900">{s.title}</h3>
-							<p class="mt-3 text-ink-800">{s.body}</p>
-						</div>
-					</div>
-				</div>
-			{/each}
-			<div class="h-16 border-x border-forest-500 lg:h-24"></div>
-		</div>
-	</section>
-
-	<!-- ============ CTA TENGAH (gelap) ============ -->
-	<section class="section-x overflow-hidden bg-ink-900">
-		<div
-			class="container-site flex flex-col items-start gap-8 py-12 md:flex-row md:items-center md:gap-12 lg:py-14"
-		>
-			<Asset3D name="orbit" float class="w-40 shrink-0 md:w-52" />
-			<p class="heading-3 font-light text-alabaster-200 md:grow">
-				Ingin melihat Nuradata 360 bekerja untuk Anda?
-			</p>
-			<Button variant="light" href="#tantangan">Ayo bicara</Button>
-		</div>
-	</section>
-
-	<!-- ============ MENGAPA (terang) ============ -->
-	<section id="mengapa" class="section-x scroll-mt-20 bg-alabaster-100">
-		<div class="container-site py-24 lg:py-[120px]">
-			<div class="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-				<div>
-					<p class="eyebrow text-forest-600">Mengapa Nuradata 360?</p>
-					<h2 class="heading-1 mt-4 max-w-2xl text-ink-900">
-						Keputusan lebih cepat, dengan konteks lengkap.
-					</h2>
-				</div>
-				<Asset3D name="globe" float class="-mb-10 w-48 shrink-0 self-end md:w-64 lg:w-72" />
-			</div>
-			<div class="mt-16 grid border-t border-forest-500 md:grid-cols-3">
-				{#each stats as s, i (s.k)}
-					<div
-						class="border-b border-forest-500 py-10 md:border-b-0 md:py-12 {i > 0
-							? 'md:border-l md:pl-10'
-							: 'md:pr-10'}"
-					>
-						<p class="text-6xl font-extralight text-ink-900 lg:text-7xl">{s.v}</p>
-						<p class="eyebrow mt-3 text-forest-600">{s.k}</p>
-						<p class="mt-4 text-ink-800">{s.d}</p>
-					</div>
+					</li>
 				{/each}
+			</ol>
+		</section>
+
+		<section id="tantangan" class="contact">
+			<div class="landing-wrap landing-section">
+				<Glass material="thick" class="rounded-[24px] p-5 sm:p-9">
+					<ChallengeForm />
+				</Glass>
 			</div>
-		</div>
-	</section>
+		</section>
+	</main>
 
-	<!-- ============ TANTANGAN / FORM (gelap) ============ -->
-	<section id="tantangan" class="section-x scroll-mt-20 bg-ink-900">
-		<div class="container-site py-24 lg:py-[120px]">
-			<ChallengeForm />
-		</div>
-	</section>
-</main>
+	<Footer />
+</div>
 
-<Footer />
+<style>
+	.landing {
+		background: light-dark(#f5f6fb, #0b1020);
+	}
+	.landing-wrap {
+		width: min(100% - 2rem, 1240px);
+		margin-inline: auto;
+	}
+	.landing-section {
+		padding-block: clamp(3.5rem, 8.5vw, 8rem);
+	}
+	section[id],
+	#sumber {
+		scroll-margin-top: 4.75rem;
+	}
+	.coverage {
+		background: var(--nd-surface);
+		border-block: 1px solid var(--nd-line);
+	}
+	.coverage-inner,
+	.coverage ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.55rem 1.25rem;
+		align-items: center;
+	}
+	.coverage-inner {
+		justify-content: space-between;
+		padding-block: 1.05rem;
+	}
+	.coverage li {
+		color: var(--nd-muted);
+		font-size: 0.77rem;
+	}
+	.section-label {
+		color: var(--nd-primary);
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.115em;
+		text-transform: uppercase;
+	}
+	.section-copy h2 {
+		margin-top: 0.8rem;
+		max-width: 16ch;
+		font-size: clamp(2.6rem, 6.2vw, 5.15rem);
+		font-weight: 580;
+		letter-spacing: -0.068em;
+		line-height: 0.99;
+		text-wrap: balance;
+	}
+	.section-lead {
+		margin-top: 1.1rem;
+		max-width: 43ch;
+		color: var(--nd-muted);
+		font-size: 1rem;
+		line-height: 1.65;
+	}
+	.section-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-top: 1.25rem;
+		color: var(--nd-primary);
+		font-weight: 650;
+	}
+	.section-link:hover {
+		text-decoration: underline;
+	}
+	.platform-grid {
+		display: grid;
+		align-items: center;
+		gap: 1.75rem;
+	}
+	.capabilities,
+	.workflow {
+		display: grid;
+		gap: 0.8rem;
+		margin-top: clamp(1.5rem, 4vw, 3.5rem);
+	}
+	.capabilities li,
+	.workflow li {
+		min-width: 0;
+		border: 1px solid var(--nd-line);
+		border-radius: 0.95rem;
+		background: var(--nd-surface);
+	}
+	.capabilities li {
+		padding: 1.2rem;
+	}
+	.capabilities h3,
+	.workflow h3 {
+		margin-top: 0.6rem;
+		font-size: 1.03rem;
+		font-weight: 670;
+	}
+	.capabilities li p,
+	.workflow-copy > p:last-child {
+		margin-top: 0.3rem;
+		color: var(--nd-muted);
+		line-height: 1.6;
+	}
+	.proof {
+		color: #f5f7ff;
+		background: radial-gradient(ellipse at 75% 0%, #242447, transparent 60%), #0b1020;
+	}
+	.proof-heading {
+		margin-bottom: 2rem;
+	}
+	.proof .section-label {
+		color: #b7b9ff;
+	}
+	.proof .section-lead {
+		color: #c4cde4;
+	}
+	.workflow li {
+		overflow: hidden;
+	}
+	.workflow-art {
+		display: grid;
+		place-items: center;
+		min-height: 9rem;
+		background:
+			radial-gradient(ellipse at 50% 55%, #8377ff40, transparent 70%),
+			radial-gradient(circle, #9796db41 0.75px, transparent 0.95px) 0 0 / 16px 16px,
+			var(--nd-raised-solid);
+	}
+	.workflow-copy {
+		padding: 1.15rem;
+	}
+	.contact {
+		background:
+			radial-gradient(ellipse at 12% 20%, #9286fa90, transparent 65%),
+			linear-gradient(130deg, #41458e, #252953);
+	}
+	@media (min-width: 40rem) {
+		.landing-wrap {
+			width: min(100% - 3rem, 1240px);
+		}
+		.capabilities {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 48rem) {
+		.workflow {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 64rem) {
+		.landing-wrap {
+			width: min(100% - 4rem, 1240px);
+		}
+		.platform-grid {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+		}
+		.capabilities {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: view()) {
+			.reveal {
+				animation: section-in linear both;
+				animation-timeline: view();
+				animation-range: entry 2% entry 65%;
+			}
+		}
+	}
+	@keyframes section-in {
+		from {
+			opacity: 0.55;
+			transform: translateY(1.1rem);
+		}
+	}
+</style>

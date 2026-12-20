@@ -10,7 +10,9 @@ export const load: LayoutServerLoad = ({ locals, route, url, cookies }) => {
 		'/app/news',
 		'/app/social',
 		'/app/entities',
-		'/app/entities/geospatial'
+		'/app/geospatial',
+		'/app/finance',
+		'/app/emiten'
 	].includes(route.id ?? '');
 	return {
 		user,

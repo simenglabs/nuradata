@@ -12,11 +12,12 @@
 		...rest
 	}: {
 		ref?: HTMLInputElement;
+		value?: string | number | string[] | null;
 		icon?: Component;
 		trailing?: Snippet;
 		class?: string;
 		inputClass?: string;
-	} & Omit<HTMLInputAttributes, 'class'> = $props();
+	} & Omit<HTMLInputAttributes, 'class' | 'value'> = $props();
 </script>
 
 <div class="relative flex items-center {klass}">

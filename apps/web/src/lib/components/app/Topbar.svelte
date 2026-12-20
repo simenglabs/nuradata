@@ -110,7 +110,7 @@
 				maxlength="200"
 				placeholder="Cari topik, artikel, atau entitas"
 				aria-keyshortcuts="Meta+K Control+K"
-				class="nd-control h-10 w-full min-w-0 bg-transparent pr-16 pl-10 text-[14px] [&::-webkit-search-cancel-button]:hidden"
+				class="nd-control h-10 w-full min-w-0 pr-10 pl-10 text-[14px] sm:pr-16 [&::-webkit-search-cancel-button]:hidden"
 			/>
 			{#if keyword}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- query string pada halaman ini -->
@@ -167,7 +167,7 @@
 				{initials(user.name, user.email)}
 			</summary>
 			<div
-				class="nd-panel absolute top-12 right-0 z-50 w-72 p-2 shadow-[var(--nd-glass-shadow)]"
+				class="nd-panel absolute top-12 right-0 z-50 w-72 max-w-[calc(100dvw-3rem)] p-2"
 				role="group"
 				aria-label="Profil dan preferensi"
 			>

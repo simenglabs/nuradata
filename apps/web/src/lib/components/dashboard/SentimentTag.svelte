@@ -10,5 +10,5 @@
 {#if s}
 	<Tag dot={s.cls}>{s.label}</Tag>
 {:else}
-	<span class="text-[11.5px] text-nodata">Tanpa label sentimen</span>
+	<span class="text-[11.5px] text-nodata">Sentiment Sedang Diproses</span>
 {/if}

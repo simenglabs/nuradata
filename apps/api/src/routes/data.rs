@@ -1,6 +1,16 @@
 //! Endpoint baca data dari index bersih: ringkasan, daftar berita, daftar post sosial.
+mod chat;
+mod chat_tools;
+mod chat_visuals;
+mod emiten;
+mod finance;
 mod geo;
+mod insight;
+pub use chat::chat;
+pub use emiten::{emiten_detail, emiten_list};
+pub use finance::finance;
 pub use geo::geospatial;
+pub use insight::emiten_insight;
 
 use axum::{
     Json,
@@ -21,6 +31,10 @@ const P_OVERVIEW: &str = "dashboard";
 const P_NEWS: &str = "dashboard.news";
 const P_SOCIAL: &str = "dashboard.social";
 const P_ENTITIES: &str = "dashboard.entities";
+const P_GEOSPATIAL: &str = "dashboard.geospatial";
+const P_FINANCE: &str = "dashboard.finance";
+const P_EMITEN: &str = "dashboard.emiten";
+const P_CHAT: &str = "dashboard.chat";
 
 fn require(user: &AuthUser, key: &str) -> Result<(), ApiError> {
     if user.can(key) {
@@ -75,6 +89,8 @@ pub struct DataQuery {
     pub limit: Option<u32>,
     /// Geospasial: kode provinsi untuk rincian kabupaten/kota.
     pub province: Option<String>,
+    /// Keuangan: kelas aset (`saham` | `komoditas` | `forex` | `obligasi` | `crypto`).
+    pub class: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -103,7 +119,17 @@ impl DataQuery {
         self.days.unwrap_or(30).clamp(1, 365)
     }
 
+    fn class(&self) -> Option<&str> {
+        self.class.as_deref().filter(|c| !c.is_empty())
+    }
+
     fn validate(&self) -> Result<(), ApiError> {
+        if self
+            .class()
+            .is_some_and(|c| !finance::ASSET_CLASSES.contains(&c))
+        {
+            return Err(ApiError::BadRequest("kelas aset tidak dikenal".into()));
+        }
         if let Some(s) = self.sentiment.as_deref().filter(|s| !s.is_empty())
             && !matches!(s, "pos" | "neu" | "neg")
         {
@@ -596,6 +622,17 @@ mod tests {
         };
         assert!(require(&u, P_OVERVIEW).is_ok() && require(&u, P_NEWS).is_ok());
         assert!(require(&u, P_SOCIAL).is_err() && require(&u, P_ENTITIES).is_err());
+        assert!(require(&u, P_FINANCE).is_err() && require(&u, P_GEOSPATIAL).is_err());
+        assert!(require(&u, P_EMITEN).is_err());
+        assert!(require(&u, P_CHAT).is_err());
+
+        let geo_only = AuthUser {
+            menus: vec![P_GEOSPATIAL.into()],
+            ..u
+        };
+        assert!(
+            require(&geo_only, P_GEOSPATIAL).is_ok() && require(&geo_only, P_ENTITIES).is_err()
+        );
     }
 
     #[test]

@@ -29,16 +29,29 @@
 		children: Snippet;
 	} = $props();
 
-	let pos = $state({ top: 0, left: 0, w: 0, up: false });
+	let pos = $state({ top: 0, left: 0, w: 0, height: 0, up: false });
 
 	function place() {
 		if (!anchor) return;
+		const gutter = 8;
 		const r = anchor.getBoundingClientRect();
-		const h = ref?.offsetHeight ?? 260;
-		const w = Math.max(minWidth, width ?? r.width);
-		const up = r.bottom + h + 12 > innerHeight && r.top > h + 12;
-		const left = Math.max(8, Math.min(align === 'end' ? r.right - w : r.left, innerWidth - w - 8));
-		pos = { top: up ? r.top - h - 8 : r.bottom + 8, left, w, up };
+		const w = Math.min(Math.max(minWidth, width ?? r.width), innerWidth - 2 * gutter);
+		const height = Math.min((ref?.scrollHeight ?? 260) + 2, 304);
+		const above = r.top - 2 * gutter;
+		const below = innerHeight - r.bottom - 2 * gutter;
+		const up = below < height && above > below;
+		const available = Math.max(0, Math.min(height, up ? above : below));
+		const left = Math.max(
+			gutter,
+			Math.min(align === 'end' ? r.right - w : r.left, innerWidth - w - gutter)
+		);
+		pos = {
+			top: up ? r.top - gutter - available : r.bottom + gutter,
+			left,
+			w,
+			height: available,
+			up
+		};
 	}
 	$effect(() => {
 		if (!open) return;
@@ -80,8 +93,8 @@
 		{id}
 		{role}
 		aria-label={label}
-		class="nd-glass-thick fixed z-[90] rounded-[18px] p-1.5 font-ui text-[14px] text-fg {klass}"
-		style="top:{pos.top}px;left:{pos.left}px;width:{pos.w}px"
+		class="nd-glass-thick fixed z-[90] overflow-y-auto overscroll-contain rounded-[18px] p-1.5 font-ui text-[14px] text-fg {klass}"
+		style="top:{pos.top}px;left:{pos.left}px;width:{pos.w}px;max-height:{pos.height}px"
 		in:pop={{ from: pos.up ? 'bottom' : 'top' }}
 	>
 		{@render children()}

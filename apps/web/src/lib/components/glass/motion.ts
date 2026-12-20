@@ -11,7 +11,15 @@ export const ease = cubicOut;
 /** Muncul: fade + skala + geser kecil dari sisi asal (popover, menu, listbox). */
 export function pop(
 	node: Element,
-	{ duration = 200, from = 'top' as 'top' | 'bottom', scale = 0.96 } = {}
+	{
+		duration = 200,
+		from = 'top',
+		scale = 0.96
+	}: {
+		duration?: number;
+		from?: 'top' | 'bottom';
+		scale?: number;
+	} = {}
 ): TransitionConfig {
 	const dy = from === 'top' ? -6 : 6;
 	return {

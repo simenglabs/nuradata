@@ -6,6 +6,10 @@ import UserSearch from '@lucide/svelte/icons/user-search';
 import Users from '@lucide/svelte/icons/users';
 import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import Circle from '@lucide/svelte/icons/circle';
+import ChartCandlestick from '@lucide/svelte/icons/chart-candlestick';
+import MapPin from '@lucide/svelte/icons/map-pin';
+import Building2 from '@lucide/svelte/icons/building-2';
+import Bot from '@lucide/svelte/icons/bot';
 
 /** Ikon per kunci menu RBAC. Menu baru tanpa ikon memakai lingkaran netral. */
 const ICONS: Record<string, Component> = {
@@ -13,6 +17,10 @@ const ICONS: Record<string, Component> = {
 	'dashboard.news': Newspaper,
 	'dashboard.social': MessageCircle,
 	'dashboard.entities': UserSearch,
+	'dashboard.geospatial': MapPin,
+	'dashboard.finance': ChartCandlestick,
+	'dashboard.emiten': Building2,
+	'dashboard.chat': Bot,
 	'admin.users': Users,
 	'admin.roles': ShieldCheck
 };

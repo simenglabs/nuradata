@@ -7,13 +7,13 @@
 	import PageHead from '#lib/components/dashboard/PageHead.svelte';
 	import FilterBar from '#lib/components/dashboard/FilterBar.svelte';
 	import Stats from '#lib/components/dashboard/Stats.svelte';
-	import Panel from '#lib/components/dashboard/Panel.svelte';
+	import Panel from '#lib/components/glass/Card.svelte';
 	import SentimentBar from '#lib/components/dashboard/SentimentBar.svelte';
 	import SentimentDonut from '#lib/components/dashboard/SentimentDonut.svelte';
 	import VolumeChart from '#lib/components/dashboard/VolumeChart.svelte';
 	import RankingTable from '#lib/components/dashboard/RankingTable.svelte';
 	import { menuIcon } from '#lib/components/app/nav.js';
-	import { nf, pct } from '#lib/components/dashboard/format.js';
+	import { nf, ratio } from '#lib/components/dashboard/format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,7 +24,8 @@
 	const DESC: Record<string, string> = {
 		'dashboard.news': 'Volume, sumber, sentimen, dan daftar artikel',
 		'dashboard.social': 'Percakapan dan platform media sosial',
-		'dashboard.entities': 'Tokoh, organisasi, lokasi, dan emiten'
+		'dashboard.entities': 'Tokoh, organisasi, lokasi, dan emiten',
+		'dashboard.geospatial': 'Peta sebutan wilayah dan tren per provinsi'
 	};
 	// Hanya sub-menu yang boleh diakses role pengguna.
 	const subpages = $derived(data.user?.menus.filter((m) => m.key in DESC) ?? []);
@@ -50,25 +51,27 @@
 		items={[
 			{
 				k: 'Artikel berita',
-				v: nf.format(o.news.total),
+				n: o.news.total,
 				sub: 'Dokumen berita daring',
 				icon: Newspaper
 			},
 			{
 				k: 'Percakapan sosial',
-				v: nf.format(o.social.total),
+				n: o.social.total,
 				sub: 'Post media sosial',
 				icon: MessageCircle
 			},
 			{
 				k: 'Berita negatif',
-				v: pct(o.news.sentiment.neg, labeled(o.news.sentiment)),
+				n: ratio(o.news.sentiment.neg, labeled(o.news.sentiment)),
+				fmt: 'pct',
 				sub: `${nf.format(o.news.sentiment.neg)} dari ${nf.format(labeled(o.news.sentiment))} artikel berlabel`,
 				icon: TrendingDown
 			},
 			{
 				k: 'Sosial negatif',
-				v: pct(o.social.sentiment.neg, labeled(o.social.sentiment)),
+				n: ratio(o.social.sentiment.neg, labeled(o.social.sentiment)),
+				fmt: 'pct',
 				sub: `${nf.format(o.social.sentiment.neg)} dari ${nf.format(labeled(o.social.sentiment))} post berlabel`,
 				icon: TrendingDown
 			}

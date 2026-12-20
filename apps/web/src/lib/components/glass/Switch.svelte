@@ -4,8 +4,12 @@
 		label,
 		hint,
 		onchange
-	}: { checked?: boolean; label: string; hint?: string; onchange?: (v: boolean) => void } =
-		$props();
+	}: {
+		checked?: boolean;
+		label: string;
+		hint?: string;
+		onchange?: (v: boolean) => void;
+	} = $props();
 	const uid = $props.id();
 </script>
 

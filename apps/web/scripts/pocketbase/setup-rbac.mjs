@@ -89,6 +89,38 @@ const MENUS = [
 		order: 40,
 		inherit: 'dashboard'
 	},
+	{
+		key: 'dashboard.geospatial',
+		label: 'Geospasial',
+		group: 'Dashboard',
+		path: '/app/geospatial',
+		order: 45,
+		inherit: 'dashboard.entities'
+	},
+	{
+		key: 'dashboard.finance',
+		label: 'Keuangan',
+		group: 'Dashboard',
+		path: '/app/finance',
+		order: 50,
+		inherit: 'dashboard'
+	},
+	{
+		key: 'dashboard.emiten',
+		label: 'Detail emiten',
+		group: 'Dashboard',
+		path: '/app/emiten',
+		order: 55,
+		inherit: 'dashboard.finance'
+	},
+	{
+		key: 'dashboard.chat',
+		label: 'Asisten AI',
+		group: 'Dashboard',
+		path: '/app/chat',
+		order: 60,
+		inherit: 'dashboard'
+	},
 	{ key: 'admin.users', label: 'Pengguna', group: 'Admin', path: '/app/admin/users', order: 900 },
 	{
 		key: 'admin.roles',
@@ -111,14 +143,33 @@ const ROLES = [
 		name: 'Admin',
 		description: 'Mengelola pengguna.',
 		system: true,
-		menus: ['dashboard', 'dashboard.news', 'dashboard.social', 'dashboard.entities', 'admin.users']
+		menus: [
+			'dashboard',
+			'dashboard.news',
+			'dashboard.social',
+			'dashboard.entities',
+			'dashboard.geospatial',
+			'dashboard.finance',
+			'dashboard.emiten',
+			'dashboard.chat',
+			'admin.users'
+		]
 	},
 	{
 		slug: 'user',
 		name: 'Pengguna',
 		description: 'Role bawaan untuk akun baru.',
 		system: true,
-		menus: ['dashboard', 'dashboard.news', 'dashboard.social', 'dashboard.entities']
+		menus: [
+			'dashboard',
+			'dashboard.news',
+			'dashboard.social',
+			'dashboard.entities',
+			'dashboard.geospatial',
+			'dashboard.finance',
+			'dashboard.emiten',
+			'dashboard.chat'
+		]
 	}
 ];
 

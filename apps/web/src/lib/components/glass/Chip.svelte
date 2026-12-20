@@ -8,7 +8,7 @@
 <a
 	{href}
 	aria-label="Hapus filter {label}"
-	class="nd-pop group inline-flex h-8 max-w-72 items-center gap-1.5 rounded-full border border-line bg-raised pr-1.5 pl-3 text-[12.5px] font-medium shadow-[inset_0_1px_0_var(--g-edge)] backdrop-blur-xl transition-colors duration-200 hover:border-control"
+	class="nd-pop group inline-flex h-8 max-w-[min(100%,18rem)] items-center gap-1.5 rounded-full border border-line bg-raised pr-1.5 pl-3 text-[12.5px] font-medium shadow-[inset_0_1px_0_var(--g-edge)] backdrop-blur-xl transition-colors duration-200 hover:border-control"
 >
 	<span class="truncate">{label}</span>
 	<span

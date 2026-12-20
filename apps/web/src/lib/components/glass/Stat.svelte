@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
+	import { untrack, type Component } from 'svelte';
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import Glass from './Glass.svelte';
@@ -23,7 +23,10 @@
 	} = $props();
 
 	// Nilai awal = nilai SSR (tanpa kedip); perubahan filter dianimasikan menghitung.
-	const tw = new Tween(value ?? 0, { duration: 0, easing: cubicOut });
+	const tw = new Tween(
+		untrack(() => value ?? 0),
+		{ duration: 0, easing: cubicOut }
+	);
 	$effect(() => {
 		if (value !== null) void tw.set(value, { duration: dur(700) });
 	});
@@ -36,7 +39,7 @@
 	style="--i:{i}"
 >
 	<dt class="flex items-start justify-between gap-2 text-[12.5px] font-semibold sm:text-[13px]">
-		{label}
+		<span class="min-w-0 wrap-break-word">{label}</span>
 		{#if Icon}
 			<span
 				class="grid size-8 shrink-0 place-items-center rounded-[10px] border border-line bg-raised text-primary shadow-[inset_0_1px_0_var(--g-edge)]"
@@ -47,7 +50,7 @@
 		{/if}
 	</dt>
 	<dd
-		class="mt-2 text-[24px] leading-[1.15] font-bold tracking-[-0.02em] tabular-nums sm:text-[32px]"
+		class="mt-2 text-[24px] leading-[1.15] font-bold tracking-[-0.02em] wrap-break-word tabular-nums sm:text-[32px]"
 	>
 		{value === null ? '—' : format(tw.current)}
 	</dd>

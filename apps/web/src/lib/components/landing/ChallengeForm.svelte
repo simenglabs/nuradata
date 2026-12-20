@@ -1,72 +1,90 @@
 <script lang="ts">
-	import Button from '../ui/Button.svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import Button from '../glass/Button.svelte';
+	import Input from '../glass/Input.svelte';
 
-	const steps = ['Ceritakan kebutuhan Anda', 'Kami pelajari', 'Kami tunjukkan solusinya'];
-	let sent = $state(false);
+	const steps = [
+		'Ceritakan kebutuhan Anda',
+		'Kami pelajari konteksnya',
+		'Kami tunjukkan solusinya'
+	];
+	let unavailable = $state(false);
 
-	function submit(e: SubmitEvent) {
-		e.preventDefault();
-		// TODO: sambungkan ke endpoint API (mis. POST /api/leads)
-		sent = true;
+	function submit(event: SubmitEvent) {
+		event.preventDefault();
+		// Pengiriman lead menunggu integrasi backend.
+		unavailable = true;
 	}
-
-	const field =
-		'w-full rounded-sm border border-forest-500/60 bg-transparent px-4 py-3 text-alabaster-200 placeholder:text-alabaster-400/70 transition-colors focus:border-lemon-300 focus:outline-none';
 </script>
 
-<div class="grid gap-12 lg:grid-cols-2 lg:gap-16">
-	<div>
-		<p class="eyebrow text-forest-300">Mulai dari masalahnya</p>
-		<h2 class="heading-1 mt-4 text-white">Bawa pertanyaan tersulit Anda.</h2>
-		<ol class="rule-forest mt-10 border-t">
-			{#each steps as s, i (s)}
-				<li class="rule-forest flex gap-6 border-b py-5">
-					<span class="font-label text-lg font-semibold text-lemon-300">0{i + 1}</span>
-					<span class="text-lg font-light text-alabaster-200">{s}</span>
+<div class="grid gap-6 lg:grid-cols-2 lg:gap-12">
+	<div class="self-center">
+		<h2
+			class="max-w-md text-[clamp(1.8rem,4vw,2.75rem)] leading-tight font-bold tracking-[-0.035em]"
+		>
+			Bawa pertanyaan tersulit Anda.
+		</h2>
+		<p class="mt-3 max-w-md leading-relaxed text-muted">
+			Ceritakan reputasi, isu, atau percakapan yang ingin Anda pantau.
+		</p>
+		<ul class="mt-6 grid gap-3">
+			{#each steps as step (step)}
+				<li class="flex items-center gap-3">
+					<span
+						class="grid size-7 shrink-0 place-items-center rounded-[9px] bg-primary/10 text-primary"
+						aria-hidden="true"
+					>
+						<Check size={15} strokeWidth={2} />
+					</span>
+					{step}
 				</li>
 			{/each}
-		</ol>
+		</ul>
 	</div>
 
-	<div class="rule-forest rounded-md border p-6 sm:p-8">
-		{#if !sent}
-			<p class="lead text-alabaster-200">
-				Ceritakan tantangan Anda, kami akan segera menghubungi Anda.
-			</p>
-			<form class="mt-8 grid gap-4" onsubmit={submit}>
-				<div class="grid gap-4 sm:grid-cols-2">
-					<label class="grid gap-2">
-						<span class="eyebrow text-sm text-alabaster-400">Nama</span>
-						<input class={field} name="name" required autocomplete="name" />
-					</label>
-					<label class="grid gap-2">
-						<span class="eyebrow text-sm text-alabaster-400">Email kerja</span>
-						<input class={field} name="email" type="email" required autocomplete="email" />
-					</label>
+	<form
+		method="post"
+		class="min-w-0 rounded-[20px] border border-line bg-surface p-4 sm:p-6"
+		onsubmit={submit}
+	>
+		<h3 class="text-lg font-semibold">Minta demo</h3>
+		<div class="mt-5 grid gap-4">
+			<div class="grid gap-4 sm:grid-cols-2">
+				<div class="grid gap-1.5">
+					<label for="demo-name" class="text-[13px] font-medium">Nama</label>
+					<Input id="demo-name" name="name" required autocomplete="name" />
 				</div>
-				<label class="grid gap-2">
-					<span class="eyebrow text-sm text-alabaster-400">Perusahaan</span>
-					<input class={field} name="company" autocomplete="organization" />
-				</label>
-				<label class="grid gap-2">
-					<span class="eyebrow text-sm text-alabaster-400">Tantangan Anda</span>
-					<textarea
-						class="{field} min-h-32 resize-y"
-						name="challenge"
-						required
-						placeholder="Apa yang ingin Anda pantau?"></textarea>
-				</label>
-				<div class="mt-2 flex flex-wrap items-center gap-4">
-					<Button variant="light" type="submit">Kirim tantangan</Button>
-					<Button variant="link-light" href="#">Atau jadwalkan rapat</Button>
+				<div class="grid gap-1.5">
+					<label for="demo-email" class="text-[13px] font-medium">Email kerja</label>
+					<Input id="demo-email" name="email" type="email" required autocomplete="email" />
 				</div>
-			</form>
-		{:else}
-			<div class="py-6" role="status">
-				<p class="eyebrow text-lemon-300">Tantangan diterima.</p>
-				<h3 class="heading-2 mt-3 text-white">Terima kasih.</h3>
-				<p class="mt-4 text-alabaster-400">Tim kami akan segera menghubungi Anda.</p>
 			</div>
-		{/if}
-	</div>
+			<div class="grid gap-1.5">
+				<label for="demo-company" class="text-[13px] font-medium">Perusahaan</label>
+				<Input id="demo-company" name="company" autocomplete="organization" />
+			</div>
+			<div class="grid gap-1.5">
+				<label for="demo-challenge" class="text-[13px] font-medium">Tantangan Anda</label>
+				<textarea
+					id="demo-challenge"
+					name="challenge"
+					required
+					rows="3"
+					placeholder="Apa yang ingin Anda pantau?"
+					class="w-full resize-y rounded-[12px] border border-line bg-raised px-3 py-2.5 text-fg placeholder:text-muted hover:border-control focus:border-primary/60"
+				></textarea>
+			</div>
+			<div>
+				<Button type="submit" variant="primary" size="lg" iconRight={ArrowRight}>
+					Kirim tantangan
+				</Button>
+			</div>
+		</div>
+		<div role="status">
+			{#if unavailable}
+				<p class="mt-4 text-[13px] text-muted">Pengiriman permintaan demo belum tersedia.</p>
+			{/if}
+		</div>
+	</form>
 </div>

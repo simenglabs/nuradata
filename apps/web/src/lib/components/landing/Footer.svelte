@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Button from '../glass/Button.svelte';
 	import Logo from '../ui/Logo.svelte';
-	import Button from '../ui/Button.svelte';
 
 	const home = resolve('/');
 	const cols = [
@@ -9,8 +9,8 @@
 			title: 'Produk',
 			items: [
 				['Platform', `${home}#platform`],
-				['Cara kerja', `${home}#cara-kerja`],
-				['Mengapa Nuradata', `${home}#mengapa`]
+				['Telusuri sumber', `${home}#mengapa`],
+				['Cara kerja', `${home}#cara-kerja`]
 			]
 		},
 		{ title: 'Perusahaan', items: [['Kontak', `${home}#tantangan`]] },
@@ -18,41 +18,37 @@
 	];
 </script>
 
-<footer class="section-x bg-ink-900 text-alabaster-200">
-	<div
-		class="container-site rule-forest grid gap-12 border-x py-20 md:grid-cols-[1.4fr_2fr] md:px-8"
-	>
-		<div class="max-w-sm">
-			<Logo />
-			<p class="mt-6 text-alabaster-400">
-				Nuradata 360 adalah platform media & social intelligence: memantau berita daring dan
-				percakapan sosial, lalu mengubahnya menjadi sinyal sentimen, entitas, dan aset yang siap
-				dipakai untuk keputusan.
-			</p>
-			<Button variant="nav" href="{home}#tantangan" class="mt-8">Minta demo</Button>
+<footer class="mx-auto w-full max-w-[1280px] px-4 pt-8 pb-5 sm:px-6 lg:px-8">
+	<div class="rounded-[22px] border border-line bg-surface">
+		<div class="grid gap-8 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_1.4fr] md:gap-12">
+			<div class="max-w-sm">
+				<a href={home} aria-label="Nuradata 360 — beranda" class="inline-flex rounded-[11px]">
+					<Logo tone="workspace" />
+				</a>
+				<p class="mt-4 leading-relaxed text-muted">
+					Pantau berita daring dan percakapan sosial, lalu gunakan sinyal sentimen, entitas, dan
+					aset untuk mengambil keputusan.
+				</p>
+				<Button href="{home}#tantangan" class="mt-5">Minta demo</Button>
+			</div>
+			<div class="grid grid-cols-2 gap-5 sm:grid-cols-3">
+				{#each cols as col (col.title)}
+					<div>
+						<p class="font-semibold">{col.title}</p>
+						<ul class="mt-3 space-y-2.5">
+							{#each col.items as [label, href] (label)}
+								<li>
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href sudah di-resolve di script -->
+									<a {href} class="text-muted hover:text-primary">{label}</a>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			</div>
 		</div>
-		<div class="grid grid-cols-2 gap-10 sm:grid-cols-3">
-			{#each cols as c (c.title)}
-				<div>
-					<p class="eyebrow text-forest-300">{c.title}</p>
-					<ul class="mt-5 space-y-3">
-						{#each c.items as [it, href] (it)}
-							<li>
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href sudah di-resolve() di <script> -->
-								<a {href} class="text-alabaster-200 transition-colors hover:text-lemon-300">
-									{it}
-								</a>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/each}
+		<div class="border-t border-line px-6 py-4 text-xs text-muted sm:px-8">
+			© {new Date().getFullYear()} Nuradata 360. Hak cipta dilindungi.
 		</div>
-	</div>
-	<div
-		class="container-site rule-forest flex flex-col gap-3 border-x border-t py-6 text-sm text-alabaster-400 sm:flex-row sm:justify-between md:px-8"
-	>
-		<p>© {new Date().getFullYear()} Nuradata 360. Hak cipta dilindungi.</p>
-		<p>Media & social intelligence berbasis AI.</p>
 	</div>
 </footer>

@@ -268,7 +268,7 @@ pub async fn geospatial(
     user: AuthUser,
     Query(q): Query<DataQuery>,
 ) -> Result<Json<Value>, ApiError> {
-    guard(&state, &user, P_ENTITIES)?;
+    guard(&state, &user, P_GEOSPATIAL)?;
     q.validate()?;
     let province = q.province.as_deref().filter(|code| !code.is_empty());
     if province.is_some_and(|code| code.len() != 2 || !code.bytes().all(|b| b.is_ascii_digit())) {

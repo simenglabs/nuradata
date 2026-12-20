@@ -22,11 +22,11 @@ const SECURITY_HEADERS = {
 const isImageProxy = (path: string) => path.startsWith('/app/news/image/');
 
 export const handle: Handle = async ({ event, resolve }) => {
-	// Tema workspace dipasang di <html> saat SSR (tanpa skrip inline, tanpa flash).
-	// Halaman publik (landing, auth) tidak memakai token tema.
-	const app = event.url.pathname === '/app' || event.url.pathname.startsWith('/app/');
-	const theme = app ? parseTheme(event.cookies.get(PREF_COOKIES.theme)) : '';
-	const reduced = app && event.cookies.get(PREF_COOKIES.transparency) === 'reduced';
+	// Tema landing dan workspace dipasang saat SSR supaya warna konsisten sejak paint pertama.
+	const themed =
+		event.route.id === '/' || event.route.id === '/app' || event.route.id?.startsWith('/app/');
+	const theme = themed ? parseTheme(event.cookies.get(PREF_COOKIES.theme)) : '';
+	const reduced = themed && event.cookies.get(PREF_COOKIES.transparency) === 'reduced';
 	const response = await authenticate({
 		event,
 		resolve: (e, opts) =>

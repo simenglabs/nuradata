@@ -53,6 +53,8 @@ pub struct Limits {
     pub data: Limiter,
     /// Proxy gambar per user (satu halaman berita = banyak gambar).
     pub image: Limiter,
+    /// Pertanyaan chatbot per user (tiap pertanyaan = 2 panggilan model).
+    pub chat: Limiter,
 }
 
 #[cfg(test)]

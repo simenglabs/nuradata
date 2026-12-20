@@ -40,7 +40,7 @@
 	aria-label="Navigasi aplikasi"
 	class="nd-glass fixed inset-y-3 left-3 z-50 flex w-[248px] flex-col rounded-[20px] transition-[width,translate] duration-200 ease-out
 	{collapsed ? 'md:w-[72px]' : 'md:w-[240px]'}
-	{mobileOpen ? 'translate-x-0' : 'max-md:-translate-x-[calc(100%+1rem)]'}"
+	{mobileOpen ? 'translate-x-0' : 'max-md:invisible max-md:-translate-x-[calc(100%+1rem)]'}"
 >
 	<div class="flex h-16 items-center gap-3 px-4 {collapsed ? 'md:justify-center md:px-0' : ''}">
 		<a
@@ -95,16 +95,13 @@
 			</p>
 			<ul class="space-y-0.5">
 				{#each items as m (m.key)}
-					{@const current = page.url.pathname === m.path}
-					{@const active =
-						current ||
-						(m.key === 'dashboard.entities' && page.url.pathname.startsWith(m.path + '/'))}
+					{@const active = page.url.pathname === m.path}
 					{@const Icon = menuIcon(m.key)}
 					<li>
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- path berasal dari data menu RBAC -->
 						<a
 							href={carriesKeyword(m.key) ? m.path + keywordQuery : m.path}
-							aria-current={current ? 'page' : undefined}
+							aria-current={active ? 'page' : undefined}
 							title={collapsed ? m.label : undefined}
 							onclick={onCloseMobile}
 							class="flex h-10 items-center gap-3 rounded-[11px] border px-3 text-[13.5px] font-medium transition-colors duration-150
@@ -126,9 +123,9 @@
 	<div class="space-y-2 border-t border-line p-3">
 		<button
 			type="button"
-			class="nd-btn nd-btn-quiet h-9 w-full justify-start px-3 font-medium max-md:hidden {collapsed
+			class="nd-btn nd-btn-quiet h-9 w-full px-3 font-medium max-md:hidden {collapsed
 				? 'justify-center px-0'
-				: ''}"
+				: 'justify-start'}"
 			aria-expanded={!collapsed}
 			aria-controls="app-sidebar"
 			onclick={onToggleCollapse}

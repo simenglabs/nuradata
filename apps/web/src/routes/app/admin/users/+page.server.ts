@@ -13,7 +13,7 @@ type UserRec = {
 	email: string;
 	name: string;
 	verified: boolean;
-	created: string;
+	created?: string;
 	role: string;
 	expand?: { role?: RoleRec };
 };

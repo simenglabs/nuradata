@@ -39,14 +39,20 @@
 	const current = $derived(options.find((o) => o.value === value) ?? options[0]);
 
 	async function show() {
-		if (disabled) return;
-		active = Math.max(0, options.findIndex((o) => o.value === value));
+		if (disabled || options.length === 0) return;
+		active = Math.max(
+			0,
+			options.findIndex((o) => o.value === value)
+		);
 		open = true;
 		await tick();
-		list?.focus();
+		list?.focus({ preventScroll: true });
+		list?.children[active]?.scrollIntoView({ block: 'nearest' });
 	}
 	async function choose(i: number) {
-		const v = options[i].value;
+		const option = options[i];
+		if (!option) return;
+		const v = option.value;
 		open = false;
 		trigger?.focus();
 		if (v === value) return;
@@ -63,16 +69,30 @@
 			void show();
 		}
 	}
-	function onListKey(e: KeyboardEvent) {
+	async function onListKey(e: KeyboardEvent) {
 		const n = options.length;
+		if (n === 0) return;
 		if (e.key === 'ArrowDown') active = (active + 1) % n;
 		else if (e.key === 'ArrowUp') active = (active - 1 + n) % n;
 		else if (e.key === 'Home') active = 0;
 		else if (e.key === 'End') active = n - 1;
-		else if (e.key === 'Enter' || e.key === ' ') void choose(active);
-		else if (e.key === 'Tab') open = false;
-		else return;
-		if (e.key !== 'Tab') e.preventDefault();
+		else if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			void choose(active);
+			return;
+		} else if (e.key === 'Tab') {
+			open = false;
+			trigger?.focus();
+			return;
+		} else return;
+		e.preventDefault();
+		await tick();
+		list?.children[active]?.scrollIntoView({ block: 'nearest' });
+	}
+	function onListClick(e: MouseEvent) {
+		if (!(e.target instanceof Element)) return;
+		const option = e.target.closest<HTMLElement>('[data-option]');
+		if (option) void choose(Number(option.dataset.option));
 	}
 </script>
 
@@ -80,11 +100,11 @@
 <button
 	bind:this={trigger}
 	type="button"
-	{disabled}
+	disabled={disabled || options.length === 0}
 	aria-haspopup="listbox"
 	aria-expanded={open}
-	aria-controls="{uid}-list"
-	aria-label="{label}: {current?.label}"
+	aria-controls={open ? `${uid}-list` : undefined}
+	aria-label={current ? `${label}: ${current.label}` : label}
 	onclick={() => (open ? (open = false) : show())}
 	onkeydown={onTriggerKey}
 	class="inline-flex items-center justify-between gap-2 rounded-[12px] border border-line bg-raised pr-2.5 pl-3 font-medium text-fg shadow-[inset_0_1px_0_var(--g-edge),0_1px_2px_var(--g-shadow-1)] backdrop-blur-xl transition-[border-color,transform] duration-200 ease-[var(--nd-ease)] hover:border-control active:scale-[0.98] disabled:opacity-50 {size ===
@@ -112,12 +132,14 @@
 		aria-label={label}
 		aria-activedescendant="{uid}-o{active}"
 		onkeydown={onListKey}
-		class="max-h-72 overflow-y-auto outline-none"
+		onclick={onListClick}
+		class="outline-none"
 	>
 		{#each options as o, i (o.value)}
 			{@const sel = o.value === value}
 			<li
 				id="{uid}-o{i}"
+				data-option={i}
 				role="option"
 				aria-selected={sel}
 				class="flex cursor-pointer items-center justify-between gap-3 rounded-[11px] px-3 py-2 text-[13.5px] transition-colors duration-150 {i ===
@@ -125,7 +147,6 @@
 					? 'bg-primary/12 text-fg'
 					: 'text-fg'}"
 				onpointerenter={() => (active = i)}
-				onclick={() => choose(i)}
 			>
 				<span class={sel ? 'font-semibold' : ''}>{o.label}</span>
 				{#if sel}<Check size={15} strokeWidth={2.25} class="text-primary" aria-hidden="true" />{/if}

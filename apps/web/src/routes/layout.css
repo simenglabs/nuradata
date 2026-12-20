@@ -234,10 +234,10 @@
 	--nd-scrim: light-dark(rgb(20 34 54 / 24%), rgb(0 0 0 / 50%));
 
 	/* Material kaca */
-	--g-top: light-dark(rgb(255 255 255 / 70%), rgb(46 60 86 / 52%));
-	--g-bottom: light-dark(rgb(255 255 255 / 52%), rgb(20 29 46 / 50%));
-	--g-thick-top: light-dark(rgb(255 255 255 / 86%), rgb(30 41 61 / 80%));
-	--g-thick-bottom: light-dark(rgb(255 255 255 / 76%), rgb(17 25 40 / 78%));
+	--g-top: light-dark(rgb(255 255 255 / 88%), rgb(38 51 73 / 88%));
+	--g-bottom: light-dark(rgb(250 252 255 / 82%), rgb(20 29 46 / 84%));
+	--g-thick-top: light-dark(rgb(255 255 255 / 98%), rgb(30 41 61 / 97%));
+	--g-thick-bottom: light-dark(rgb(250 252 255 / 95%), rgb(17 25 40 / 94%));
 	--g-rim: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 30%));
 	--g-rim-soft: light-dark(rgb(255 255 255 / 30%), rgb(255 255 255 / 6%));
 	--g-edge: light-dark(rgb(255 255 255 / 85%), rgb(255 255 255 / 12%));
@@ -308,6 +308,70 @@ html[data-theme='system'] {
 		color: inherit;
 	}
 
+	.nd-panel {
+		border: 1px solid var(--nd-line);
+		border-radius: 18px;
+		background: var(--nd-surface);
+		box-shadow: 0 12px 32px -10px var(--g-shadow-2);
+	}
+	.nd-control {
+		border: 1px solid var(--nd-line);
+		border-radius: 12px;
+		background: var(--nd-surface);
+		color: var(--nd-fg);
+		padding-inline: 12px;
+	}
+	.nd-control:hover,
+	.nd-control:focus {
+		border-color: var(--nd-control);
+	}
+	.nd-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-height: 36px;
+		border: 1px solid transparent;
+		border-radius: 12px;
+		padding-inline: 12px;
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			background-color var(--nd-fast),
+			border-color var(--nd-fast);
+	}
+	.nd-btn:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+	.nd-btn-primary {
+		background: var(--nd-primary);
+		color: var(--nd-on-primary);
+	}
+	.nd-btn-secondary {
+		border-color: var(--nd-line);
+		background: var(--nd-surface);
+		color: var(--nd-fg);
+	}
+	.nd-btn-quiet {
+		color: var(--nd-muted);
+	}
+	.nd-btn-danger {
+		border-color: color-mix(in srgb, var(--nd-neg) 32%, transparent);
+		color: var(--nd-neg);
+	}
+	.nd-btn-primary:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--nd-primary) 88%, var(--nd-on-primary));
+	}
+	:is(.nd-btn-secondary, .nd-btn-quiet):hover:not(:disabled) {
+		background: var(--nd-raised-solid);
+		color: var(--nd-fg);
+	}
+	.nd-btn-danger:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--nd-neg) 12%, var(--nd-surface));
+	}
+
 	/* Latar: cahaya warna lembut yang dibiaskan kaca. Gradien radial, bukan filter blur. */
 	.nd-backdrop {
 		position: fixed;
@@ -369,13 +433,13 @@ html[data-theme='system'] {
 	@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 		.nd-glass {
 			background: linear-gradient(180deg, var(--g-top), var(--g-bottom));
-			backdrop-filter: blur(28px) saturate(180%);
-			-webkit-backdrop-filter: blur(28px) saturate(180%);
+			backdrop-filter: blur(28px) saturate(135%);
+			-webkit-backdrop-filter: blur(28px) saturate(135%);
 		}
 		.nd-glass-thick {
 			background: linear-gradient(180deg, var(--g-thick-top), var(--g-thick-bottom));
-			backdrop-filter: blur(40px) saturate(170%);
-			-webkit-backdrop-filter: blur(40px) saturate(170%);
+			backdrop-filter: blur(40px) saturate(130%);
+			-webkit-backdrop-filter: blur(40px) saturate(130%);
 		}
 	}
 	/* Rim cahaya: tepi diagonal terang, seperti kaca tebal yang menangkap cahaya */

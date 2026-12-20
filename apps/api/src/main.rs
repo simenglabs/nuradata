@@ -3,9 +3,12 @@ mod config;
 mod error;
 mod es;
 mod image;
+mod llm;
 mod netguard;
+mod quotes;
 mod ratelimit;
 mod routes;
+mod valuation;
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
@@ -40,6 +43,12 @@ pub struct AppState {
     pub pb: PocketBase,
     pub limits: Arc<Limits>,
     pub images: Arc<ImageCache>,
+    /// Klien HTTP keluar (harga saham Yahoo).
+    pub http: reqwest::Client,
+    pub quote_throttle: Arc<quotes::Throttle>,
+    pub llm: Arc<llm::Llm>,
+    /// Satu pembuatan analisis AI per ticker per 5 menit.
+    pub insight_throttle: Arc<quotes::Throttle>,
 }
 
 impl AppState {
@@ -57,14 +66,24 @@ impl AppState {
                 cfg.es_username.clone(),
                 cfg.es_password.clone(),
             ),
-            pb: PocketBase::new(http, cfg.pocketbase_url.clone()),
+            pb: PocketBase::new(http.clone(), cfg.pocketbase_url.clone()),
             limits: Arc::new(Limits {
                 ip: Limiter::new(cfg.rate_ip_per_min, cfg.rate_ip_per_min / 4),
                 auth_fail: Limiter::new(20, 10),
                 data: Limiter::new(cfg.rate_data_per_min, cfg.rate_data_per_min / 4),
                 image: Limiter::new(cfg.rate_image_per_min, cfg.rate_image_per_min / 4),
+                chat: Limiter::new(6, 3),
             }),
             images: Arc::new(ImageCache::default()),
+            llm: Arc::new(llm::Llm::new(
+                http.clone(),
+                &cfg.llm_host,
+                cfg.llm_key.clone(),
+                cfg.llm_models.clone(),
+            )),
+            http,
+            quote_throttle: Arc::new(quotes::Throttle::default()),
+            insight_throttle: Arc::new(quotes::Throttle::default()),
         }
     }
 }
@@ -114,6 +133,17 @@ fn header(name: &'static str, value: &'static str) -> SetResponseHeaderLayer<Hea
 
 fn app(state: AppState) -> Router {
     // Tanpa CORS: API dipanggil dari server SvelteKit (atau lewat proxy dev), bukan langsung dari browser.
+    let timeout = |secs| {
+        TimeoutLayer::with_status_code(StatusCode::GATEWAY_TIMEOUT, Duration::from_secs(secs))
+    };
+    // Analisis AI bisa mencoba beberapa model berurutan (fallback), jadi diberi batas lebih longgar.
+    let slow = Router::new()
+        .route(
+            "/api/v1/emiten/{ticker}/insight",
+            get(routes::data::emiten_insight),
+        )
+        .route("/api/v1/chat", get(routes::data::chat))
+        .layer(timeout(75));
     Router::new()
         .route("/api/health", get(health))
         .route("/api/v1/overview", get(routes::data::overview))
@@ -124,6 +154,11 @@ fn app(state: AppState) -> Router {
         .route("/api/v1/social/summary", get(routes::data::social_summary))
         .route("/api/v1/entities", get(routes::data::entities))
         .route("/api/v1/geospatial", get(routes::data::geospatial))
+        .route("/api/v1/finance", get(routes::data::finance))
+        .route("/api/v1/emiten", get(routes::data::emiten_list))
+        .route("/api/v1/emiten/{ticker}", get(routes::data::emiten_detail))
+        .layer(timeout(30))
+        .merge(slow)
         .layer(middleware::from_fn_with_state(state.clone(), gatekeeper))
         // Header keamanan (gambar menimpa cache-control & CSP sendiri).
         .layer(header("x-content-type-options", "nosniff"))
@@ -136,10 +171,6 @@ fn app(state: AppState) -> Router {
         ))
         .layer(header("cache-control", "no-store"))
         .layer(RequestBodyLimitLayer::new(16 * 1024))
-        .layer(TimeoutLayer::with_status_code(
-            StatusCode::GATEWAY_TIMEOUT,
-            Duration::from_secs(30),
-        ))
         .layer(GlobalConcurrencyLimitLayer::new(256))
         .layer(TraceLayer::new_for_http())
         // Token tidak pernah tercetak di log.
@@ -193,6 +224,9 @@ mod tests {
             rate_data_per_min: 120,
             rate_image_per_min: 600,
             rate_ip_per_min: 3000,
+            llm_host: String::new(),
+            llm_key: None,
+            llm_models: vec![],
         })
     }
 
@@ -215,6 +249,11 @@ mod tests {
             "/api/v1/social/summary",
             "/api/v1/entities",
             "/api/v1/geospatial",
+            "/api/v1/finance",
+            "/api/v1/emiten",
+            "/api/v1/emiten/BBRI",
+            "/api/v1/emiten/BBRI/insight",
+            "/api/v1/chat?q=halo",
         ] {
             let res = app(test_state())
                 .oneshot(Request::get(path).body(Body::empty()).unwrap())
